@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StepTrail</title>
+<!--
+  StepTrail dashboard (editor.html).
+  Layout:
+  dark top bar, gold accents, warm off-white page, white cards.
+-->
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+  <header>
+    <h1>Step<span>Trail</span></h1>
+    <div class="sub-head" id="sub-head"></div>
+    <div class="spacer"></div>
+    <button id="new-btn" class="primary">● New recording</button>
+  </header>
+
+  <nav>
+    <div class="tabs">
+      <button data-tab="guides" class="on">Guides <span class="pill" id="guide-pill">0</span></button>
+      <button data-tab="editor" id="editor-tab" disabled>Editor</button>
+      <button data-tab="help">How to</button>
+      <button data-tab="privacy">Privacy</button>
+    </div>
+  </nav>
+
+  <main>
+    <div id="msg"><span id="msg-text"></span><button class="msg-x" id="msg-x" aria-label="Close">×</button></div>
+
+    <!-- ---------- Guides tab ---------- -->
+    <section class="tab on" id="tab-guides">
+      <div class="tiles" id="tiles"></div>
+      <div class="card">
+        <h2>All guides <span class="count" id="guide-count"></span><span class="spacer"></span>
+          <input type="text" id="search" placeholder="Search guides" aria-label="Search guides">
+        </h2>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Guide</th><th>Website</th><th class="num">Steps</th><th class="num">Blurs</th><th>Updated</th><th></th></tr></thead>
+            <tbody id="guide-rows"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="no-guides" hidden>No guides yet. Click <b>New recording</b> to make your first one.</div>
+      </div>
+    </section>
+
+    <!-- ---------- Editor tab ---------- -->
+    <section class="tab" id="tab-editor">
+      <div class="bar">
+        <input type="text" id="g-title" class="title" placeholder="Guide name" aria-label="Guide name">
+        <div class="spacer"></div>
+        <button id="export-html" class="primary">Download HTML</button>
+        <button id="export-pdf">Save as PDF</button>
+        <button id="delete-guide" class="danger">Delete</button>
+      </div>
+      <textarea id="g-intro" class="intro" rows="2" placeholder="Optional intro, e.g. who this is for and what to have ready before starting"></textarea>
+      <div class="tip">Drag on a screenshot to <b>blur</b> private info or <b>redraw the highlight</b>. When you export, blurs become permanent in the file <i>and</i> in the copy saved here, so check them first. Wrap words in **double stars** to make them bold.</div>
+      <ol id="steps"></ol>
+    </section>
+
+    <!-- ---------- How to tab ---------- -->
+    <section class="tab" id="tab-help">
+      <div class="takeaways">
+        <div class="take"><small>Step 1</small><b>Record</b><span>Click <b>New recording</b>, type the website, then click the StepTrail icon once when it shows <b>GO</b>. (Or open any site yourself, click the icon and press <b>Start recording</b>.) Click through the task as normal; every click becomes a step and typing is never saved. Switching to another tab pauses recording. If you move to another website and the icon shows <b>!</b>, click it once to keep going. Click the icon and <b>Stop and edit</b> when done.</span></div>
+        <div class="take"><small>Step 2</small><b>Clean up</b><span>Reword steps, drop extra clicks, and drag <b>Blur area</b> over names, account numbers or anything private before sending to people outside the office.</span></div>
+        <div class="take"><small>Step 3</small><b>Send</b><span><b>Download HTML</b> to attach to an email, or <b>Save as PDF</b> and share it from Google Drive or OneDrive as a link.</span></div>
+      </div>
+      <div class="card" style="margin-top:24px">
+        <h2>Good to know</h2>
+        <div class="body help-list">
+          <p>Guides are saved only in this browser. Export the ones you want to keep somewhere else.</p>
+          <p>Screenshots show the visible part of the page at the moment you press the mouse. Click at a normal pace so each page has time to load.</p>
+          <p>Clicks inside embedded boxes on a page (some payment or sign-in widgets) aren't recorded yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- Privacy tab ---------- -->
+    <section class="tab" id="tab-privacy">
+      <div class="verdict">
+        <div class="dot"></div>
+        <div>
+          <h3>How your privacy is protected</h3>
+          <p>StepTrail works entirely on this computer. It has no server, no account and no tracking, and it never sends anything over the internet.</p>
+        </div>
+      </div>
+      <div class="takeaways">
+        <div class="take"><small>Only while recording</small><b>Only the tab you choose, only while recording</b><span>StepTrail has no access to any website on its own. Clicking its icon lets it see <i>just that tab</i>, and your browser takes that away when you leave the site or close the tab. Other tabs are never recorded: switching tabs pauses the recording until you come back. It never asks to read all your websites.</span></div>
+        <div class="take"><small>Never your typing</small><b>Clicks only, not keystrokes</b><span>A step records where you clicked and a screenshot of the page. What you type into a form is never read or saved; steps just say which field to fill in.</span></div>
+        <div class="take"><small>Blur means gone</small><b>Hidden info is erased, not covered</b><span>When you export, blurred areas are scrambled in the file you send <i>and</i> in the copy kept here. The original pixels are overwritten, so the hidden text can't be recovered from either.</span></div>
+      </div>
+      <div class="card" style="margin-top:24px">
+        <h2>Your settings</h2>
+        <div class="body">
+          <label class="toggle-row"><input type="checkbox" id="set-delete-after"> <span><b>Delete a guide from this browser after I export it</b><br><span class="sub">Good for guides with sensitive pages. The exported file becomes the only copy.</span></span></label>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Good habits when sharing</h2>
+        <div class="body help-list">
+          <p><b>Check every screenshot before you export.</b> Look for names, account numbers, addresses and anything in the background of the page, not just the form.</p>
+          <p><b>Share with specific people.</b> In Google Drive or OneDrive, share sensitive guides with named people rather than "anyone with the link".</p>
+          <p><b>Where things are stored:</b> guides you haven't deleted live only in this browser on this computer. Deleting a guide here removes it and its screenshots from the browser.</p>
+          <p><b>What the guide file contains:</b> the exported HTML or PDF holds only the steps and screenshots. It has no tracking and loads nothing from the internet when opened.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="new-dialog">
+    <form method="dialog">
+      <h3>New recording</h3>
+      <label for="new-url">Website to start on</label>
+      <input type="text" id="new-url" placeholder="e.g. permits.example.gov/apply">
+      <label for="new-title">Guide name</label>
+      <input type="text" id="new-title" placeholder="e.g. How to apply for a parking permit">
+      <p class="sub">The site opens in a new tab with the StepTrail icon showing <b>GO</b>. Click it once (or press Option+Shift+K / Alt+Shift+K) and recording starts. Your browser only lets StepTrail see a tab after you click its icon, which is why this one click is needed.</p>
+      <div class="dialog-actions">
+        <button value="cancel">Cancel</button>
+        <button value="go" class="primary" id="new-go">Open site</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="storage.js"></script>
+  <script src="render.js"></script>
+  <script src="editor.js"></script>
+</body>
+</html>

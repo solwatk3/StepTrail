@@ -1,0 +1,76 @@
+# StepTrail
+
+**Download:** https://solwatk3.github.io/StepTrail/
+
+Record clicks on a website, then edit them into a step-by-step guide you can send as an HTML file or PDF.
+Works in Chrome and Microsoft Edge. Nothing is uploaded anywhere: guides stay in your browser until you export them.
+
+## What's in this repository
+- `extension/`: the browser extension itself (load this folder with **Load unpacked**).
+- `docs/`: the download page served by GitHub Pages, with the coworker zip and the START HERE install guide.
+- `steptrail-launcher.applescript`: optional Mac Spotlight shortcut to open the dashboard.
+
+## Install (Chrome or Edge)
+1. Download the zip from the link above and unzip it to a folder you'll keep (e.g. Documents/StepTrail).
+2. Open `chrome://extensions` (Chrome) or `edge://extensions` (Edge).
+3. Turn on **Developer mode** (top right in Chrome, left sidebar in Edge).
+4. Click **Load unpacked** and choose the unzipped folder.
+5. Pin the extension to the toolbar (puzzle-piece icon, then the pin).
+
+## Privacy
+- No server, no account, no tracking. The extension makes no internet requests; guides stay in the browser until you export them.
+- **No website permissions.** Installing it and recording show no "read and change all your data" warning or prompt. Clicking the icon lets it see only that tab; the browser removes that access when you leave the site or close the tab. If a task moves to another website, the icon shows **!** and one click on it picks the new site up. Other tabs are paused: only tabs showing **REC** are recorded, and a new tab joins only if you press **Record this tab too**.
+- **Typing is never recorded**, only where you clicked plus a screenshot.
+- **Blurs are permanent on export**, in the exported file and in the copy saved in the browser.
+- Optional: Privacy tab > **Delete a guide from this browser after I export it**.
+The dashboard's **Privacy** tab explains all of this for coworkers.
+
+## Dashboard
+Click the extension icon, then **Open dashboard**. It has three tabs:
+- **Guides**: totals at the top, then every guide with its website, step count and blur count. Edit, download HTML, save as PDF or delete from each row.
+- **Editor**: the guide you opened.
+- **How to**: the three-step how-to for coworkers.
+
+## Safari (Mac, temporary)
+Safari only runs extensions that aren't from the App Store as "temporary" ones, which it removes when you quit Safari or after 24 hours.
+1. Safari > Settings > Advanced: tick **Show features for web developers**.
+2. Safari > Settings > Developer: tick **Allow unsigned extensions**, then click **Add Temporary Extension…** and pick `Claude_Projects/StepTrail`.
+3. Click the extension's toolbar icon and choose **Always Allow on Every Website**, so it can take screenshots on any site.
+Redo step 2 each time you reopen Safari. Guides saved in Safari may not survive that; export the ones you want to keep.
+The Spotlight shortcut opens Chrome or Edge, not Safari.
+
+## Spotlight shortcut (Mac)
+1. Keep the unzipped folder at `~/Claude_Projects/StepTrail` (load that folder in Chrome as above).
+2. In Terminal, run:
+   `osacompile -o ~/Applications/StepTrail.app ~/Claude_Projects/StepTrail/steptrail-launcher.applescript`
+3. Press Cmd+Space, type **StepTrail**, press Enter. The dashboard opens (or jumps to its tab if already open).
+   The first time, macOS asks to let StepTrail control Chrome. Click **OK**.
+
+The extension has a fixed ID (`coadhmfbgpiiehfpkgpcfkmpejilnood`) set by the `key` in manifest.json, which is how the shortcut finds it.
+
+## Keyboard shortcut
+Option+Shift+K (Alt+Shift+K on Windows) opens the extension, same as clicking its icon. Change it at `edge://extensions/shortcuts` or `chrome://extensions/shortcuts`.
+
+## Make a guide
+1. Easiest: in the dashboard click **New recording**, type the website and a name, press Enter. The site opens with the StepTrail icon showing **GO**; click it once (or press Option+Shift+K) and recording starts.
+   Or go to the page yourself, click the icon, type a name and press Enter (or **Start recording**).
+2. A red REC badge on the icon shows it's on.
+3. Click through the site as normal. Each click becomes a step with a screenshot and a highlight.
+   Moving between form boxes with the Tab key is recorded too. What you type is never recorded; steps just say which field to fill in.
+4. Click the icon again, then **Stop and edit**.
+
+## Edit
+- Rewrite any step's text. Wrap words in `**double stars**` to make them bold.
+- **Blur area**: drag over private info (names, SSNs, account numbers). It is permanently pixelated in exports.
+- **Redraw highlight**: drag a new box if the highlight landed in the wrong spot. **No highlight** removes it.
+- Reorder with the arrows, or delete steps you don't need.
+
+## Send
+- **Download HTML**: one self-contained file with all screenshots inside. Attach it to an email; it opens in any browser.
+- **Save as PDF**: opens a print view; choose "Save as PDF" as the printer. Best for sharing as a link from
+  Google Drive or OneDrive, since those preview PDFs but not HTML files.
+
+## Known limits (v0.1)
+- Screenshots show only the visible part of the page, at the moment you press the mouse.
+- Very fast clicks (more than about 2 per second) can make a screenshot show the next page instead.
+- Clicks inside embedded frames (some payment or login widgets) aren't recorded yet.

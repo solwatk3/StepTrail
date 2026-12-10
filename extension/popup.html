@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>Step<span class="logo">Trail</span></header>
+
+  <p id="error" class="error" hidden></p>
+  <section id="idle">
+    <label for="title">Guide name</label>
+    <input id="title" placeholder="e.g. How to submit a leave request">
+    <button id="start" class="primary">● Start recording</button>
+    <p class="hint">Go to the page you want to start on first. StepTrail can only see this tab, and only after you click Start. Every click becomes a step. Typed text is never recorded.</p>
+  </section>
+
+  <section id="active" hidden>
+    <p class="rec"><span class="dot"></span> Recording… <b id="count">0</b> steps</p>
+    <p id="site-note" class="notice" hidden></p>
+    <button id="add-tab" class="secondary" hidden>Record this tab too</button>
+    <button id="stop" class="danger">■ Stop and edit</button>
+    <p class="hint">Only the recorded tab shows <b>REC</b>; other tabs are paused. Moved to another website and the icon shows <b>!</b>? Clicking the icon picks the new site up.</p>
+  </section>
+
+  <button id="library" class="link">Open dashboard</button>
+  <script src="storage.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

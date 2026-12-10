@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StepTrail – Download</title>
+<link rel="icon" href="icon48.png">
+<style>
+  :root { --dark:#111; --gold:#C9A227; --cream:#FAF8F5; --blush:#F8E8EE; --muted:#6B6B6B; --line:#E6E1DA; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.6 -apple-system, 'Segoe UI', Roboto, sans-serif; color:var(--dark); background:var(--cream); }
+  header { background:var(--dark); color:#fff; }
+  .wrap { max-width:860px; margin:0 auto; padding:0 24px; }
+  .bar { display:flex; align-items:center; gap:12px; padding:16px 0; }
+  .bar img { width:32px; height:32px; }
+  .bar span { font-family:'Playfair Display', Georgia, serif; font-size:22px; }
+  .hero { padding:40px 0 48px; }
+  .kicker { color:var(--gold); font-size:12px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; }
+  h1 { font-family:'Playfair Display', Georgia, serif; font-size:40px; line-height:1.15; margin:8px 0 12px; }
+  .hero p { color:#d0d0d0; max-width:600px; margin:0 0 24px; }
+  .btn { display:inline-block; background:var(--gold); color:var(--dark); font-weight:700; text-decoration:none; padding:13px 24px; border-radius:8px; }
+  .btn:hover { filter:brightness(1.08); }
+  .btn.alt { background:transparent; color:#fff; border:1px solid #555; font-weight:600; margin-left:8px; }
+  .meta { color:#9a9a9a; font-size:13px; margin-top:14px; }
+  main.wrap { padding-top:36px; padding-bottom:56px; }
+  h2 { font-family:'Playfair Display', Georgia, serif; font-size:24px; margin:36px 0 12px; padding-bottom:6px; border-bottom:2px solid var(--gold); }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .card b { display:block; margin-bottom:4px; }
+  .card p { margin:0; color:var(--muted); font-size:14px; }
+  .privacy { background:var(--blush); border-radius:12px; padding:16px 20px; }
+  ol li { margin:6px 0; }
+  code { background:#F1EEE8; border-radius:4px; padding:1px 5px; font-size:14px; }
+  .shot { width:100%; border:1px solid var(--line); border-radius:12px; margin-top:8px; }
+  footer.wrap { color:var(--muted); font-size:13px; padding-top:20px; padding-bottom:40px; border-top:1px solid var(--line); }
+  a { color:#8a6d0f; }
+  @media (max-width:560px) { h1 { font-size:30px; } .btn.alt { margin:10px 0 0; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="bar"><img src="icon128.png" alt=""><span>StepTrail</span></div>
+    <div class="hero">
+      <div class="kicker">For Chrome and Microsoft Edge</div>
+      <h1>Click through a website once. Get a step-by-step guide.</h1>
+      <p>StepTrail records your clicks with screenshots and highlights, lets you blur private info, and exports a guide as an HTML file or PDF to send to anyone.</p>
+      <a class="btn" href="StepTrail-for-coworkers.zip" download>Download StepTrail</a>
+      <a class="btn alt" href="START-HERE-Install-StepTrail.pdf">Install guide (PDF)</a>
+      <div class="meta">Version 0.11 · Free · About 5 minutes to set up</div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="privacy"><b>Private by design.</b> StepTrail runs only on your computer. No account, no server, no tracking, and it never sends anything over the internet. It sees a tab only after you click its icon, never records what you type, and blurred areas are permanently erased from exported guides.</div>
+
+  <h2>Install</h2>
+  <ol>
+    <li>Click <b>Download StepTrail</b> above and unzip it (on Windows: right-click, <b>Extract All…</b>).</li>
+    <li>Move the <code>StepTrail</code> folder into your <b>Documents</b> folder.</li>
+    <li>Open <code>edge://extensions</code> or <code>chrome://extensions</code> and turn on <b>Developer mode</b>.</li>
+    <li>Click <b>Load unpacked</b> and choose the <code>StepTrail</code> folder.</li>
+    <li>Pin the StepTrail icon to your toolbar.</li>
+  </ol>
+  <p>The <a href="START-HERE-Install-StepTrail.pdf">install guide</a> walks through each step with pictures, for Mac and Windows.</p>
+
+  <h2>Make a guide</h2>
+  <div class="cards">
+    <div class="card"><b>1. Record</b><p>Click the icon (or Option/Alt+Shift+K), name your guide and click through the site.</p></div>
+    <div class="card"><b>2. Tidy up</b><p>Reword steps, blur names and numbers, fix highlights, reorder or delete steps.</p></div>
+    <div class="card"><b>3. Send</b><p>Download one HTML file to email, or save as PDF to share by Drive or OneDrive.</p></div>
+  </div>
+  <img class="shot" src="dashboard.png" alt="The StepTrail dashboard">
+
+  <h2>Updating</h2>
+  <p>Download the zip again from this page, replace the files in your <code>Documents/StepTrail</code> folder, then click the reload arrow on StepTrail's card in the extensions page. Your saved guides stay put.</p>
+</main>
+
+<footer class="wrap">StepTrail is free and open source. <a href="https://github.com/solwatk3/StepTrail">View the code on GitHub</a>.</footer>
+</body>
+</html>
