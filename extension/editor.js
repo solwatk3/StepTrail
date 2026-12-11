@@ -1154,10 +1154,63 @@ function copySteps(steps) {
 }
 
 let picked = [];
+// Second page of the dialog (0.19.3): the picked guides, loaded, and the ids
+// of the steps left unticked. combineStage is 'guides' or 'steps'.
+let combineParts = [];
+let combineSkip = new Set();
+let combineStage = 'guides';
+// Switches the dialog between "pick guides" and "pick screenshots".
+function setCombineStage(stage) {
+  combineStage = stage;
+  $('combine-list').hidden = stage !== 'guides';
+  $('combine-steps').hidden = stage !== 'steps';
+  $('combine-back').hidden = stage !== 'steps';
+  $('combine-sub').textContent = stage === 'guides'
+    ? 'Tick the guides to combine, in the order they should appear. Next you can pick which screenshots to keep from each one. The originals stay as they are.'
+    : 'Untick any screenshots you don\'t want. They stay in the original guide. After combining, drag steps in the Steps list to change their order.';
+  updateCombineGo();
+}
+// Sets the main button's label and whether it can be clicked.
+function updateCombineGo() {
+  if (combineStage === 'guides') {
+    $('combine-go').textContent = 'Next: choose screenshots';
+    $('combine-go').disabled = picked.length < 2;
+  } else {
+    const n = combineParts.reduce((t, g) => t + g.steps.filter((s) => !combineSkip.has(s.id)).length, 0);
+    $('combine-go').textContent = `Combine ${n} step${n === 1 ? '' : 's'}`;
+    $('combine-go').disabled = n === 0;
+  }
+}
+// Draws each picked guide with a tickable thumbnail for every step.
+function drawCombineSteps() {
+  $('combine-steps').replaceChildren(...combineParts.map((g, gi) => {
+    const kept = g.steps.filter((s) => !combineSkip.has(s.id)).length;
+    const all = button('All', () => { g.steps.forEach((s) => combineSkip.delete(s.id)); drawCombineSteps(); }, 'small');
+    const none = button('None', () => { g.steps.forEach((s) => combineSkip.add(s.id)); drawCombineSteps(); }, 'small');
+    all.type = 'button'; none.type = 'button';
+    const tiles = g.steps.map((s, i) => {
+      const on = !combineSkip.has(s.id);
+      const box = el('input', { type: 'checkbox', checked: on });
+      box.onchange = () => { if (box.checked) combineSkip.delete(s.id); else combineSkip.add(s.id); drawCombineSteps(); };
+      const thumb = s.image ? el('img', { src: s.image, alt: '' }) : el('span', { className: 'cs-note', textContent: 'Note' });
+      return el('label', { className: 'cs-tile' + (on ? ' on' : ''), title: navLabel(s) }, box, thumb,
+        el('span', { className: 'cs-cap', textContent: (i + 1) + '. ' + navLabel(s) }));
+    });
+    return el('div', { className: 'cs-guide' },
+      el('div', { className: 'cs-head' }, el('span', { className: 'pick-n cs-n', textContent: String(gi + 1) }),
+        el('b', { textContent: g.title }), el('span', { className: 'sub', textContent: `${kept} of ${g.steps.length} kept` }),
+        el('span', { className: 'spacer' }), all, none),
+      el('div', { className: 'cs-grid' }, ...tiles));
+  }));
+  updateCombineGo();
+}
+
 $('combine-btn').onclick = async () => {
   const index = await WM.getIndex();
   if (index.length < 2) { showMsg('You need at least two guides to combine.', 'info'); return; }
   picked = [];
+  combineParts = [];
+  combineSkip = new Set();
   $('combine-title').value = '';
   const draw = () => {
     $('combine-list').replaceChildren(...index.map((g) => {
@@ -1172,23 +1225,37 @@ $('combine-btn').onclick = async () => {
         el('span', { className: 'pick-t', textContent: g.title }),
         el('span', { className: 'sub', textContent: `${g.stepCount} steps` }));
     }));
-    $('combine-go').disabled = picked.length < 2;
+    updateCombineGo();
     $('combine-title').placeholder = picked.length ? picked.map((id) => index.find((g) => g.id === id).title).join(' + ') : 'e.g. Full enrollment walkthrough';
   };
   draw();
+  setCombineStage('guides');
   $('combine-dialog').showModal();
 };
+// Main button: on the first page it loads the picked guides and shows their
+// screenshots instead of closing the dialog.
+$('combine-go').addEventListener('click', async (e) => {
+  if (combineStage !== 'guides') return; // second page: let it close with "go"
+  e.preventDefault();
+  if (picked.length < 2) return;
+  combineParts = [];
+  for (const id of picked) { const g = await WM.getGuide(id); if (g) combineParts.push(g); }
+  combineSkip = new Set();
+  drawCombineSteps();
+  setCombineStage('steps');
+});
+$('combine-back').onclick = () => setCombineStage('guides');
 $('combine-title').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') { e.preventDefault(); if (!$('combine-go').disabled) $('combine-dialog').close('go'); }
+  if (e.key === 'Enter') { e.preventDefault(); if (!$('combine-go').disabled) $('combine-go').click(); }
 });
 $('combine-dialog').addEventListener('close', async () => {
-  if ($('combine-dialog').returnValue !== 'go' || picked.length < 2) return;
-  const parts = [];
-  for (const id of picked) { const g = await WM.getGuide(id); if (g) parts.push(g); }
+  if ($('combine-dialog').returnValue !== 'go' || combineStage !== 'steps') return;
+  const parts = combineParts;
   const title = $('combine-title').value.trim() || parts.map((g) => g.title).join(' + ');
   const combined = await WM.newGuide(title, parts[0] && parts[0].trailId);
   combined.intro = parts.map((g) => g.intro).filter(Boolean).join('\n\n');
-  combined.steps = parts.flatMap((g) => copySteps(g.steps));
+  combined.steps = parts.flatMap((g) => copySteps(g.steps.filter((s) => !combineSkip.has(s.id))));
+  if (!combined.steps.length) return;
   await WM.saveGuide(combined);
   showMsg(`Made "${title}" from ${parts.length} guides (${combined.steps.length} steps). The originals are unchanged.`);
   location.hash = combined.id;

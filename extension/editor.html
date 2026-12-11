@@ -169,7 +169,7 @@
         <div class="help-item"><h3>Trails (folders)</h3><p>Click <b>+ New trail</b> and name it. Drag a guide onto a trail to move it, or use the Trail menu in its row. Deleting a trail never deletes its guides.</p></div>
         <div class="help-item"><h3>Automatic filing</h3><p>List websites when you make a trail, and new guides from those sites file themselves there. Turn on <b>Save downloaded guides into folders</b> (Privacy tab) and downloads land in matching folders too.</p></div>
         <div class="help-item"><h3>Find a guide</h3><p>Type in <b>Search guides</b> above the list, or click a trail to see only its guides.</p></div>
-        <div class="help-item"><h3>Combine and reuse</h3><p><b>Combine guides</b> (Guides tab) makes one new guide from several, in the order you tick them. <b>Add steps from another guide</b> (editor) copies a guide onto the end. Paste a screenshot on the Guides tab to start a new guide.</p></div>
+        <div class="help-item"><h3>Combine and reuse</h3><p><b>Combine guides</b> (Guides tab) makes one new guide from several, in the order you tick them. Then untick any screenshots you don't want from each guide. <b>Add steps from another guide</b> (editor) copies a guide onto the end. Paste a screenshot on the Guides tab to start a new guide.</p></div>
       </div>
 
       <h2 class="help-head fold-head" id="help-upkeep" data-fold="help-upkeep-body">Keeping StepTrail running</h2>
@@ -298,13 +298,15 @@
   <dialog id="combine-dialog">
     <form method="dialog">
       <h3>Combine guides</h3>
-      <p class="sub">Tick the guides to combine, in the order they should appear. StepTrail makes a new guide with all their steps; the originals stay as they are.</p>
+      <p class="sub" id="combine-sub">Tick the guides to combine, in the order they should appear. Next you can pick which screenshots to keep from each one. The originals stay as they are.</p>
       <div id="combine-list" class="pick-list"></div>
+      <div id="combine-steps" class="cs-list" hidden></div>
       <label for="combine-title">Name of the combined guide</label>
       <input type="text" id="combine-title" placeholder="e.g. Full enrollment walkthrough">
       <div class="dialog-actions">
         <button value="cancel">Cancel</button>
-        <button value="go" class="primary" id="combine-go" disabled>Combine</button>
+        <button type="button" id="combine-back" hidden>Back</button>
+        <button value="go" class="primary" id="combine-go" disabled>Next: choose screenshots</button>
       </div>
     </form>
   </dialog>
