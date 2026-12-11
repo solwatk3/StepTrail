@@ -27,14 +27,15 @@ async function getRecording() {
 // recorded tab that moved to a website it can't see yet, and nothing on any
 // other tab (recording is paused there).
 async function tabBadge(tabId, state) {
-  const text = state === 'rec' ? 'REC' : state === 'lost' ? '!' : state === 'go' ? 'GO' : '';
+  const text = state === 'rec' ? 'REC' : state === 'lost' ? '!' : state === 'go' ? 'GO' : state === 'add' ? '+' : '';
   const title = state === 'rec' ? 'StepTrail: recording this tab'
     : state === 'lost' ? 'StepTrail: click to keep recording on this website'
     : state === 'go' ? 'StepTrail: click to start recording'
+    : state === 'add' ? 'StepTrail: click to record this tab too'
     : 'StepTrail';
   await chrome.action.setBadgeText({ tabId, text }).catch(() => {});
   await chrome.action.setTitle({ tabId, title }).catch(() => {});
-  if (text) await chrome.action.setBadgeBackgroundColor({ tabId, color: state === 'rec' ? '#d93025' : state === 'go' ? '#1E7B45' : '#C9A227' }).catch(() => {});
+  if (text) await chrome.action.setBadgeBackgroundColor({ tabId, color: state === 'rec' ? '#d93025' : (state === 'go' || state === 'add') ? '#1E7B45' : '#C9A227' }).catch(() => {});
 }
 
 // Clears every badge (used when recording stops).
@@ -130,13 +131,13 @@ async function removeRecorderAndAccess() {
 }
 
 let startLock = Promise.resolve();
-function startRecording(title, tabId) {
-  const run = startLock.then(() => startRecordingNow(title, tabId));
+function startRecording(title, tabId, guideId) {
+  const run = startLock.then(() => startRecordingNow(title, tabId, guideId));
   startLock = run.catch(() => {});
   return run;
 }
 
-async function startRecordingNow(title, tabId) {
+async function startRecordingNow(title, tabId, guideId) {
   const current = await getRecording();
   if (current) return current.guideId;
   const tab = tabId != null
@@ -152,10 +153,15 @@ async function startRecordingNow(title, tabId) {
   }
   const armed = await getArmed();
   if (armed) await disarm(armed.tabId);
-  const guide = await WM.newGuide(title || tab.title || 'Untitled walkthrough');
-  await chrome.storage.local.set({ recording: { guideId: guide.id, startedAt: Date.now(), tabIds: [tab.id], lostTabId: null } });
+  // Either add steps to an existing guide, or start a new one.
+  const existing = guideId ? await WM.getGuide(guideId) : null;
+  const guide = existing || await WM.newGuide(title || tab.title || 'Untitled walkthrough');
+  await chrome.storage.local.set({ recording: { guideId: guide.id, startedAt: Date.now(), tabIds: [tab.id], lostTabId: null, askedTabIds: [] } });
   await tabBadge(tab.id, 'rec');
-  // First step: where to start.
+  // First step: where to start. When adding to a guide that already ends on
+  // this website, that step would be a repeat, so it's left out.
+  const last = existing && [...existing.steps].reverse().find((st) => st.url);
+  if (last && hostOf(last.url) === hostOf(tab.url)) return guide.id;
   await enqueue(async () => {
     const image = await capture(tab.windowId);
     await addStep(guide.id, {
@@ -175,6 +181,8 @@ async function startRecordingNow(title, tabId) {
 async function stopRecording() {
   const rec = await getRecording();
   await chrome.storage.local.remove('recording');
+  const armed = await getArmed();
+  if (armed && armed.mode === 'add') await disarm(armed.tabId);
   await setBadge(false);
   await queue; // let pending captures finish
   await removeRecorderAndAccess();
@@ -221,17 +229,90 @@ async function getArmed() {
   return armed || null;
 }
 
-async function openForRecording(url, title) {
+async function openForRecording(url, title, guideId) {
   const tab = await chrome.tabs.create({ url, active: true });
-  await chrome.storage.local.set({ armed: { tabId: tab.id, title, at: Date.now() } });
+  const old = await getArmed();
+  if (old) await disarm(old.tabId);
+  await chrome.storage.local.set({ armed: { tabId: tab.id, title, guideId: guideId || null, mode: 'start', at: Date.now() } });
   await chrome.action.setPopup({ tabId: tab.id, popup: '' });
   await tabBadge(tab.id, 'go');
   return { tabId: tab.id };
 }
 
 async function disarm(tabId) {
+  const armed = await getArmed();
   await chrome.storage.local.remove('armed');
   if (tabId != null) await chrome.action.setPopup({ tabId, popup: 'popup.html' }).catch(() => {});
+  if (armed && armed.mode === 'add' && armed.tabId === tabId) await tabBadge(tabId, 'off');
+}
+
+// ---------- Asking to keep recording on a new tab ----------
+// While recording, when a new tab opens (a link that opened a new tab, or a
+// tab you opened yourself and went to a website in), StepTrail opens its
+// pop-up there and asks whether to record that tab too. Tabs that were
+// already open are never asked about. StepTrail has no permission to read
+// other tabs' addresses, so a tab you open yourself is asked about after its
+// second page load (the first is the browser's blank new-tab page).
+// The browser still requires a click on the StepTrail icon before it lets
+// StepTrail see a tab, so "Yes" turns the icon into a green + and that one
+// click adds the tab.
+let askLock = Promise.resolve();
+function locked(fn) {
+  const run = askLock.then(fn);
+  askLock = run.catch(() => {});
+  return run;
+}
+chrome.tabs.onCreated.addListener((tab) => locked(async () => {
+  const rec = await getRecording();
+  if (!rec) return;
+  const fromLink = tab.openerTabId != null && rec.tabIds.includes(tab.openerTabId);
+  rec.newTabs = { ...(rec.newTabs || {}), [tab.id]: { loads: 0, ready: false, fromLink } };
+  await chrome.storage.local.set({ recording: rec });
+}));
+chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
+  if (info.status !== 'complete') return;
+  return locked(async () => {
+    const rec = await getRecording();
+    const nt = rec && rec.newTabs && rec.newTabs[tabId];
+    if (!nt || nt.asked) return;
+    nt.loads += 1;
+    if (nt.fromLink || nt.loads >= 2) nt.ready = true;
+    await chrome.storage.local.set({ recording: rec });
+    if (nt.ready && tab.active) await ask(tab, rec);
+  });
+});
+chrome.tabs.onActivated.addListener(({ tabId }) => locked(async () => {
+  const rec = await getRecording();
+  const nt = rec && rec.newTabs && rec.newTabs[tabId];
+  if (!nt || nt.asked || !nt.ready) return;
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  if (tab) await ask(tab, rec);
+}));
+async function ask(tab, rec) {
+  if (rec.tabIds.includes(tab.id)) return;
+  rec.newTabs[tab.id].asked = true;
+  await chrome.storage.local.set({ recording: rec });
+  try {
+    await chrome.action.setPopup({ tabId: tab.id, popup: 'popup.html?ask=1' });
+    await chrome.action.openPopup({ windowId: tab.windowId });
+  } catch (err) {
+    console.warn('[StepTrail] could not ask', err);
+  } finally {
+    const armed = await getArmed();
+    if (!(armed && armed.tabId === tab.id)) await chrome.action.setPopup({ tabId: tab.id, popup: 'popup.html' }).catch(() => {});
+  }
+}
+
+// "Yes" in the question: one click on the icon (or the shortcut) adds the tab.
+async function armAdd(tabId) {
+  const rec = await getRecording();
+  if (!rec) return { ok: false };
+  const old = await getArmed();
+  if (old && old.tabId !== tabId) await disarm(old.tabId);
+  await chrome.storage.local.set({ armed: { tabId, mode: 'add', at: Date.now() } });
+  await chrome.action.setPopup({ tabId, popup: '' });
+  await tabBadge(tabId, 'add');
+  return { ok: true };
 }
 
 // Fires only on the armed tab, because every other tab opens the pop-up.
@@ -239,8 +320,13 @@ chrome.action.onClicked.addListener(async (tab) => {
   const armed = await getArmed();
   await disarm(tab.id);
   if (!armed || armed.tabId !== tab.id) return;
+  if (armed.mode === 'add') {
+    const res = await resumeIn(tab.id, true);
+    if (!res.covered) await tabBadge(tab.id, 'off');
+    return;
+  }
   try {
-    await startRecording(armed.title, tab.id);
+    await startRecording(armed.title, tab.id, armed.guideId);
   } catch (err) {
     await tabBadge(tab.id, 'off');
     await chrome.storage.local.set({ lastError: { message: err.message, at: Date.now() } });
@@ -255,7 +341,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, info) => {
   const armed = await getArmed();
   if (!armed || armed.tabId !== tabId) return;
   await chrome.action.setPopup({ tabId, popup: '' });
-  await tabBadge(tabId, 'go');
+  await tabBadge(tabId, armed.mode === 'add' ? 'add' : 'go');
 });
 chrome.tabs.onRemoved.addListener(async (tabId) => {
   const armed = await getArmed();
@@ -265,8 +351,9 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     switch (msg.type) {
-      case 'start': return { guideId: await startRecording(msg.title, msg.tabId) };
-      case 'openForRecording': return openForRecording(msg.url, msg.title);
+      case 'start': return { guideId: await startRecording(msg.title, msg.tabId, msg.guideId) };
+      case 'openForRecording': return openForRecording(msg.url, msg.title, msg.guideId);
+      case 'armAdd': return armAdd(msg.tabId);
       case 'resume': return resumeIn(msg.tabId, !!msg.add);
       case 'stop': return { guideId: await stopRecording() };
       case 'click': await onClickStep(msg, sender); return { ok: true };

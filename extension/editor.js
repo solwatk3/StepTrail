@@ -263,7 +263,25 @@ $('export-pdf').onclick = async () => { await flushSave(); exportPdf(guide); };
 $('delete-guide').onclick = async () => { if (await removeGuide(guide.id, guide.title)) location.hash = ''; };
 
 // ---------- New recording ----------
-$('new-btn').onclick = () => { $('new-url').value = ''; $('new-title').value = ''; $('new-dialog').showModal(); };
+// The same box is used for "Record more steps" on an open guide; then the
+// steps go to the end of that guide instead of a new one.
+let addingTo = null;
+function openNewDialog(target) {
+  addingTo = target || null;
+  const last = target && [...target.steps].reverse().find((st) => st.url);
+  $('new-head').textContent = target ? 'Record more steps' : 'New recording';
+  $('new-adding').hidden = !target;
+  $('new-adding').textContent = target ? `New steps go to the end of "${target.title}".` : '';
+  $('new-title-label').style.display = target ? 'none' : '';
+  $('new-title').style.display = target ? 'none' : '';
+  $('new-go').textContent = 'Open site';
+  $('new-url').value = last ? last.url : '';
+  $('new-title').value = '';
+  $('new-dialog').showModal();
+  if (target) $('new-url').select();
+}
+$('new-btn').onclick = () => openNewDialog(null);
+$('more-steps').onclick = async () => { await flushSave(); openNewDialog(guide); };
 // Pressing Enter in either box counts as "Open site" (not Cancel).
 for (const box of [$('new-url'), $('new-title')]) {
   box.addEventListener('keydown', (e) => {
@@ -278,8 +296,76 @@ $('new-dialog').addEventListener('close', async () => {
   if (!WM.sitePattern(url)) { showMsg('That doesn\'t look like a website address. Try something like permits.example.gov', 'err'); return; }
   // The browser only lets StepTrail see a tab after you click its icon there,
   // so the site opens with the icon showing GO: one click starts recording.
-  await chrome.runtime.sendMessage({ type: 'openForRecording', url, title: $('new-title').value.trim() });
-  showMsg('Opened in a new tab. Click the StepTrail icon there (it shows GO) or press Option+Shift+K to start recording.', 'info');
+  await chrome.runtime.sendMessage({ type: 'openForRecording', url, title: $('new-title').value.trim(), guideId: addingTo ? addingTo.id : null });
+  showMsg(addingTo
+    ? `Opened in a new tab. Click the StepTrail icon there (it shows GO) or press Option+Shift+K, and new steps go to the end of "${addingTo.title}".`
+    : 'Opened in a new tab. Click the StepTrail icon there (it shows GO) or press Option+Shift+K to start recording.', 'info');
+});
+
+// ---------- Combining guides ----------
+// Steps are copied (with new ids), so the original guides are never changed.
+function copySteps(steps) {
+  return JSON.parse(JSON.stringify(steps)).map((st) => ({ ...st, id: WM.uid() }));
+}
+
+let picked = [];
+$('combine-btn').onclick = async () => {
+  const index = await WM.getIndex();
+  if (index.length < 2) { showMsg('You need at least two guides to combine.', 'info'); return; }
+  picked = [];
+  $('combine-title').value = '';
+  const draw = () => {
+    $('combine-list').replaceChildren(...index.map((g) => {
+      const n = picked.indexOf(g.id);
+      const box = el('input', { type: 'checkbox', checked: n >= 0 });
+      box.onchange = () => {
+        if (box.checked) picked.push(g.id); else picked = picked.filter((id) => id !== g.id);
+        draw();
+      };
+      return el('label', { className: 'pick' + (n >= 0 ? ' on' : '') }, box,
+        el('span', { className: 'pick-n', textContent: n >= 0 ? String(n + 1) : '' }),
+        el('span', { className: 'pick-t', textContent: g.title }),
+        el('span', { className: 'sub', textContent: `${g.stepCount} steps` }));
+    }));
+    $('combine-go').disabled = picked.length < 2;
+    $('combine-title').placeholder = picked.length ? picked.map((id) => index.find((g) => g.id === id).title).join(' + ') : 'e.g. Full enrollment walkthrough';
+  };
+  draw();
+  $('combine-dialog').showModal();
+};
+$('combine-title').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); if (!$('combine-go').disabled) $('combine-dialog').close('go'); }
+});
+$('combine-dialog').addEventListener('close', async () => {
+  if ($('combine-dialog').returnValue !== 'go' || picked.length < 2) return;
+  const parts = [];
+  for (const id of picked) { const g = await WM.getGuide(id); if (g) parts.push(g); }
+  const title = $('combine-title').value.trim() || parts.map((g) => g.title).join(' + ');
+  const combined = await WM.newGuide(title);
+  combined.intro = parts.map((g) => g.intro).filter(Boolean).join('\n\n');
+  combined.steps = parts.flatMap((g) => copySteps(g.steps));
+  await WM.saveGuide(combined);
+  showMsg(`Made "${title}" from ${parts.length} guides (${combined.steps.length} steps). The originals are unchanged.`);
+  location.hash = combined.id;
+});
+
+$('add-from').onclick = async () => {
+  await flushSave();
+  const others = (await WM.getIndex()).filter((g) => g.id !== guide.id);
+  if (!others.length) { showMsg('There are no other guides to copy steps from yet.', 'info'); return; }
+  $('addfrom-select').replaceChildren(...others.map((g) => el('option', { value: g.id, textContent: `${g.title} (${g.stepCount} steps)` })));
+  $('addfrom-dialog').showModal();
+};
+$('addfrom-dialog').addEventListener('close', async () => {
+  if ($('addfrom-dialog').returnValue !== 'go') return;
+  const from = await WM.getGuide($('addfrom-select').value);
+  if (!from || !guide) return;
+  const added = copySteps(from.steps);
+  guide.steps.push(...added);
+  await WM.saveGuide(guide);
+  renderSteps();
+  showMsg(`Added ${added.length} steps from "${from.title}" to the end of this guide.`);
+  $('steps').lastElementChild && $('steps').children[guide.steps.length - added.length].scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
 // ---------- Live updates ----------

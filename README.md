@@ -19,7 +19,7 @@ Works in Chrome and Microsoft Edge. Nothing is uploaded anywhere: guides stay in
 
 ## Privacy
 - No server, no account, no tracking. The extension makes no internet requests; guides stay in the browser until you export them.
-- **No website permissions.** Installing it and recording show no "read and change all your data" warning or prompt. Clicking the icon lets it see only that tab; the browser removes that access when you leave the site or close the tab. If a task moves to another website, the icon shows **!** and one click on it picks the new site up. Other tabs are paused: only tabs showing **REC** are recorded, and a new tab joins only if you press **Record this tab too**.
+- **No website permissions.** Installing it and recording show no "read and change all your data" warning or prompt. Clicking the icon lets it see only that tab; the browser removes that access when you leave the site or close the tab. If a task moves to another website, the icon shows **!** and one click on it picks the new site up. Other tabs are paused: only tabs showing **REC** are recorded, and a new tab joins only if you say so: when the task opens a new tab, StepTrail asks **Keep recording on this tab?**; after **Yes**, one click on the icon (green **+**) adds it. **Record this tab too** in the pop-up does the same for any tab.
 - **Typing is never recorded**, only where you clicked plus a screenshot.
 - **Blurs are permanent on export**, in the exported file and in the copy saved in the browser.
 - Optional: Privacy tab > **Delete a guide from this browser after I export it**.
@@ -58,6 +58,11 @@ Option+Shift+K (Alt+Shift+K on Windows) opens the extension, same as clicking it
 3. Click through the site as normal. Each click becomes a step with a screenshot and a highlight.
    Moving between form boxes with the Tab key is recorded too. What you type is never recorded; steps just say which field to fill in.
 4. Click the icon again, then **Stop and edit**.
+
+## Add to or combine guides
+- **Record more steps** (in the editor, or "Save the steps to" in the pop-up): new steps go to the end of an existing guide.
+- **Add steps from another guide** (in the editor): copies another guide's steps onto the end of this one.
+- **Combine guides** (Guides tab): tick guides in the order you want; StepTrail makes a new guide from them and leaves the originals alone.
 
 ## Edit
 - Rewrite any step's text. Wrap words in `**double stars**` to make them bold.

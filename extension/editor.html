@@ -36,6 +36,7 @@
       <div class="tiles" id="tiles"></div>
       <div class="card">
         <h2>All guides <span class="count" id="guide-count"></span><span class="spacer"></span>
+          <button id="combine-btn" class="small">Combine guides</button>
           <input type="text" id="search" placeholder="Search guides" aria-label="Search guides">
         </h2>
         <div class="scroll">
@@ -53,6 +54,8 @@
       <div class="bar">
         <input type="text" id="g-title" class="title" placeholder="Guide name" aria-label="Guide name">
         <div class="spacer"></div>
+        <button id="more-steps">● Record more steps</button>
+        <button id="add-from">Add steps from another guide</button>
         <button id="export-html" class="primary">Download HTML</button>
         <button id="export-pdf">Save as PDF</button>
         <button id="delete-guide" class="danger">Delete</button>
@@ -65,13 +68,15 @@
     <!-- ---------- How to tab ---------- -->
     <section class="tab" id="tab-help">
       <div class="takeaways">
-        <div class="take"><small>Step 1</small><b>Record</b><span>Click <b>New recording</b>, type the website, then click the StepTrail icon once when it shows <b>GO</b>. (Or open any site yourself, click the icon and press <b>Start recording</b>.) Click through the task as normal; every click becomes a step and typing is never saved. Switching to another tab pauses recording. If you move to another website and the icon shows <b>!</b>, click it once to keep going. Click the icon and <b>Stop and edit</b> when done.</span></div>
+        <div class="take"><small>Step 1</small><b>Record</b><span>Click <b>New recording</b>, type the website, then click the StepTrail icon once when it shows <b>GO</b>. (Or open any site yourself, click the icon and press <b>Start recording</b>.) Click through the task as normal; every click becomes a step and typing is never saved. Switching to another tab pauses recording. If the task opens a new tab, StepTrail asks whether to keep recording there: choose <b>Yes</b>, then click the icon once when it shows a green <b>+</b>. If you move to another website and the icon shows <b>!</b>, click it once to keep going. Click the icon and <b>Stop and edit</b> when done.</span></div>
         <div class="take"><small>Step 2</small><b>Clean up</b><span>Reword steps, drop extra clicks, and drag <b>Blur area</b> over names, account numbers or anything private before sending to people outside the office.</span></div>
         <div class="take"><small>Step 3</small><b>Send</b><span><b>Download HTML</b> to attach to an email, or <b>Save as PDF</b> and share it from Google Drive or OneDrive as a link.</span></div>
       </div>
       <div class="card" style="margin-top:24px">
         <h2>Good to know</h2>
         <div class="body help-list">
+          <p><b>Forgot a step?</b> Open the guide and click <b>Record more steps</b>; new steps go to the end, and the arrows move them. <b>Add steps from another guide</b> copies a whole guide onto the end of this one.</p>
+          <p><b>Combine guides</b> (on the Guides tab) makes one new guide from several, in the order you tick them. The originals stay as they are.</p>
           <p>Guides are saved only in this browser. Export the ones you want to keep somewhere else.</p>
           <p>Screenshots show the visible part of the page at the moment you press the mouse. Click at a normal pace so each page has time to load.</p>
           <p>Clicks inside embedded boxes on a page (some payment or sign-in widgets) aren't recorded yet.</p>
@@ -113,15 +118,43 @@
 
   <dialog id="new-dialog">
     <form method="dialog">
-      <h3>New recording</h3>
+      <h3 id="new-head">New recording</h3>
+      <p class="sub" id="new-adding" hidden></p>
       <label for="new-url">Website to start on</label>
       <input type="text" id="new-url" placeholder="e.g. permits.example.gov/apply">
-      <label for="new-title">Guide name</label>
+      <label for="new-title" id="new-title-label">Guide name</label>
       <input type="text" id="new-title" placeholder="e.g. How to apply for a parking permit">
       <p class="sub">The site opens in a new tab with the StepTrail icon showing <b>GO</b>. Click it once (or press Option+Shift+K / Alt+Shift+K) and recording starts. Your browser only lets StepTrail see a tab after you click its icon, which is why this one click is needed.</p>
       <div class="dialog-actions">
         <button value="cancel">Cancel</button>
         <button value="go" class="primary" id="new-go">Open site</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="combine-dialog">
+    <form method="dialog">
+      <h3>Combine guides</h3>
+      <p class="sub">Tick the guides to combine, in the order they should appear. StepTrail makes a new guide with all their steps; the originals stay as they are.</p>
+      <div id="combine-list" class="pick-list"></div>
+      <label for="combine-title">Name of the combined guide</label>
+      <input type="text" id="combine-title" placeholder="e.g. Full enrollment walkthrough">
+      <div class="dialog-actions">
+        <button value="cancel">Cancel</button>
+        <button value="go" class="primary" id="combine-go" disabled>Combine</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="addfrom-dialog">
+    <form method="dialog">
+      <h3>Add steps from another guide</h3>
+      <p class="sub">Copies all the steps of the guide you pick to the end of this one. The other guide stays as it is. Use the arrows to move steps afterwards.</p>
+      <label for="addfrom-select">Guide to copy from</label>
+      <select id="addfrom-select"></select>
+      <div class="dialog-actions">
+        <button value="cancel">Cancel</button>
+        <button value="go" class="primary">Add steps</button>
       </div>
     </form>
   </dialog>

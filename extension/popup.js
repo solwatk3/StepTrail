@@ -5,8 +5,17 @@ function showError(text) { $('error').hidden = false; $('error').textContent = t
 // (and only that tab), so during a recording it picks the tab up right away,
 // for example after the task moved to another website.
 let resumed = false;
+// Opened by StepTrail itself to ask about a new tab (see maybeAsk in background.js).
+const askMode = new URLSearchParams(location.search).has('ask');
 async function refresh() {
   const { recording, lastError } = await chrome.storage.local.get(['recording', 'lastError']);
+  if (askMode) {
+    if (!recording) { window.close(); return; }
+    $('idle').hidden = true; $('active').hidden = true; $('ask').hidden = false; $('library').hidden = true;
+    const g = await WM.getGuide(recording.guideId);
+    $('ask-guide').textContent = g ? `"${g.title}"` : 'a guide';
+    return;
+  }
   $('error').hidden = !lastError;
   if (lastError) $('error').textContent = lastError.message;
   $('idle').hidden = !!recording;
@@ -57,7 +66,7 @@ function openEditor(guideId) {
 
 $('start').onclick = async () => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const res = await chrome.runtime.sendMessage({ type: 'start', title: $('title').value.trim(), tabId: tab && tab.id });
+  const res = await chrome.runtime.sendMessage({ type: 'start', title: $('title').value.trim(), tabId: tab && tab.id, guideId: $('target').value || null });
   if (res && res.error) { showError(res.error); return; }
   window.close();
 };
@@ -75,3 +84,21 @@ $('start').addEventListener('click', () => chrome.storage.local.remove('draftTit
 
 chrome.storage.onChanged.addListener(refresh);
 refresh();
+
+$('ask-yes').onclick = async () => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  await chrome.runtime.sendMessage({ type: 'armAdd', tabId: tab && tab.id });
+  window.close();
+};
+$('ask-no').onclick = () => window.close();
+
+// "Save the steps to": a new guide, or the end of an existing one.
+WM.getIndex().then((index) => {
+  for (const g of index) $('target').append(Object.assign(document.createElement('option'), { value: g.id, textContent: `End of "${g.title}"` }));
+});
+$('target').onchange = () => {
+  const adding = !!$('target').value;
+  $('title').disabled = adding;
+  $('title').placeholder = adding ? 'Adding to an existing guide' : 'e.g. How to submit a leave request';
+  $('start').textContent = adding ? '● Record more steps' : '● Start recording';
+};

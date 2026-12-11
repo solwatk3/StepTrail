@@ -19,3 +19,7 @@ button { width: 100%; padding: 10px; border: 0; border-radius: 8px; font: inheri
 .notice.ok { background:#E7F4EC; border-color:#B9DEC7; color:#1E7B45; }
 .notice { margin:0 0 12px; }
 #add-tab { margin: -4px 0 12px; }
+.ask-title { font-family: 'Playfair Display', Georgia, serif; font-size: 17px; margin: 0 0 6px; }
+#ask-yes { margin-top: 12px; }
+#ask-no { margin-top: 8px; }
+select { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; margin-bottom: 10px; background: #fff; }

@@ -11,8 +11,18 @@
   <section id="idle">
     <label for="title">Guide name</label>
     <input id="title" placeholder="e.g. How to submit a leave request">
+    <label for="target">Save the steps to</label>
+    <select id="target"><option value="">A new guide</option></select>
     <button id="start" class="primary">● Start recording</button>
     <p class="hint">Go to the page you want to start on first. StepTrail can only see this tab, and only after you click Start. Every click becomes a step. Typed text is never recorded.</p>
+  </section>
+
+  <section id="ask" hidden>
+    <h2 class="ask-title">Keep recording on this tab?</h2>
+    <p class="hint">You're recording <b id="ask-guide"></b>. This tab isn't part of it yet, so nothing here is being captured.</p>
+    <button id="ask-yes" class="primary">Yes, record this tab</button>
+    <button id="ask-no" class="secondary">No, leave it out</button>
+    <p class="hint">After <b>Yes</b>, click the StepTrail icon once (it shows a green <b>+</b>) or press Option+Shift+K. Your browser needs that click before StepTrail can see a new tab.</p>
   </section>
 
   <section id="active" hidden>
