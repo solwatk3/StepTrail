@@ -1266,18 +1266,50 @@ $('add-from').onclick = async () => {
   const others = (await WM.getIndex()).filter((g) => g.id !== guide.id);
   if (!others.length) { showMsg('There are no other guides to copy steps from yet.', 'info'); return; }
   $('addfrom-select').replaceChildren(...others.map((g) => el('option', { value: g.id, textContent: `${g.title} (${g.stepCount} steps)` })));
+  await loadAddFrom();
   $('addfrom-dialog').showModal();
 };
+// The guide picked in the dialog, loaded, and the ids of its unticked steps (0.19.4).
+let addFromGuide = null;
+let addFromSkip = new Set();
+// Loads the picked guide and shows its screenshots, all ticked.
+async function loadAddFrom() {
+  addFromGuide = await WM.getGuide($('addfrom-select').value);
+  addFromSkip = new Set();
+  drawAddFrom();
+}
+$('addfrom-select').addEventListener('change', loadAddFrom);
+// Draws a tickable thumbnail for every step of the picked guide.
+function drawAddFrom() {
+  const steps = addFromGuide ? addFromGuide.steps : [];
+  const all = button('All', () => { addFromSkip = new Set(); drawAddFrom(); }, 'small');
+  const none = button('None', () => { addFromSkip = new Set(steps.map((s) => s.id)); drawAddFrom(); }, 'small');
+  all.type = 'button'; none.type = 'button';
+  const n = steps.filter((s) => !addFromSkip.has(s.id)).length;
+  $('addfrom-steps').replaceChildren(
+    el('div', { className: 'cs-head' }, el('span', { className: 'sub', textContent: `${n} of ${steps.length} ticked` }), el('span', { className: 'spacer' }), all, none),
+    el('div', { className: 'cs-grid' }, ...steps.map((s, i) => {
+      const on = !addFromSkip.has(s.id);
+      const box = el('input', { type: 'checkbox', checked: on });
+      box.onchange = () => { if (box.checked) addFromSkip.delete(s.id); else addFromSkip.add(s.id); drawAddFrom(); };
+      const thumb = s.image ? el('img', { src: s.image, alt: '' }) : el('span', { className: 'cs-note', textContent: 'Note' });
+      return el('label', { className: 'cs-tile' + (on ? ' on' : ''), title: navLabel(s) }, box, thumb,
+        el('span', { className: 'cs-cap', textContent: (i + 1) + '. ' + navLabel(s) }));
+    })));
+  $('addfrom-go').textContent = `Add ${n} step${n === 1 ? '' : 's'}`;
+  $('addfrom-go').disabled = n === 0;
+}
 $('addfrom-dialog').addEventListener('close', async () => {
   if ($('addfrom-dialog').returnValue !== 'go') return;
-  const from = await WM.getGuide($('addfrom-select').value);
+  const from = addFromGuide;
   if (!from || !guide) return;
-  const added = copySteps(from.steps);
+  const added = copySteps(from.steps.filter((s) => !addFromSkip.has(s.id)));
+  if (!added.length) return;
   pushUndo();
   guide.steps.push(...added);
   await WM.saveGuide(guide);
   renderSteps();
-  showMsg(`Added ${added.length} steps from "${from.title}" to the end of this guide.`);
+  showMsg(`Added ${added.length} step${added.length === 1 ? '' : 's'} from "${from.title}" to the end of this guide.`);
   $('steps').lastElementChild && $('steps').children[guide.steps.length - added.length].scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 

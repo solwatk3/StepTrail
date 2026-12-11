@@ -169,7 +169,7 @@
         <div class="help-item"><h3>Trails (folders)</h3><p>Click <b>+ New trail</b> and name it. Drag a guide onto a trail to move it, or use the Trail menu in its row. Deleting a trail never deletes its guides.</p></div>
         <div class="help-item"><h3>Automatic filing</h3><p>List websites when you make a trail, and new guides from those sites file themselves there. Turn on <b>Save downloaded guides into folders</b> (Privacy tab) and downloads land in matching folders too.</p></div>
         <div class="help-item"><h3>Find a guide</h3><p>Type in <b>Search guides</b> above the list, or click a trail to see only its guides.</p></div>
-        <div class="help-item"><h3>Combine and reuse</h3><p><b>Combine guides</b> (Guides tab) makes one new guide from several, in the order you tick them. Then untick any screenshots you don't want from each guide. <b>Add steps from another guide</b> (editor) copies a guide onto the end. Paste a screenshot on the Guides tab to start a new guide.</p></div>
+        <div class="help-item"><h3>Combine and reuse</h3><p><b>Combine guides</b> (Guides tab) makes one new guide from several, in the order you tick them. Then untick any screenshots you don't want from each guide. <b>Add steps from another guide</b> (editor) copies the screenshots you tick from another guide onto the end. Paste a screenshot on the Guides tab to start a new guide.</p></div>
       </div>
 
       <h2 class="help-head fold-head" id="help-upkeep" data-fold="help-upkeep-body">Keeping StepTrail running</h2>
@@ -314,12 +314,13 @@
   <dialog id="addfrom-dialog">
     <form method="dialog">
       <h3>Add steps from another guide</h3>
-      <p class="sub">Copies all the steps of the guide you pick to the end of this one. The other guide stays as it is. Use the arrows to move steps afterwards.</p>
+      <p class="sub">Pick a guide, then untick any screenshots you don't want. The ticked steps are copied to the end of this one; the other guide stays as it is. Drag steps in the Steps list to move them afterwards.</p>
       <label for="addfrom-select">Guide to copy from</label>
       <select id="addfrom-select"></select>
+      <div id="addfrom-steps" class="cs-list cs-single"></div>
       <div class="dialog-actions">
         <button value="cancel">Cancel</button>
-        <button value="go" class="primary">Add steps</button>
+        <button value="go" class="primary" id="addfrom-go">Add steps</button>
       </div>
     </form>
   </dialog>
