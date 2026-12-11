@@ -265,7 +265,7 @@ function locked(fn) {
 chrome.tabs.onCreated.addListener((tab) => locked(async () => {
   const rec = await getRecording();
   if (!rec) return;
-  const fromLink = tab.openerTabId != null && rec.tabIds.includes(tab.openerTabId);
+  const fromLink = tab.openerTabId != null;
   rec.newTabs = { ...(rec.newTabs || {}), [tab.id]: { loads: 0, ready: false, fromLink } };
   await chrome.storage.local.set({ recording: rec });
 }));
@@ -274,8 +274,9 @@ chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
   return locked(async () => {
     const rec = await getRecording();
     const nt = rec && rec.newTabs && rec.newTabs[tabId];
-    if (!nt || nt.asked) return;
+    if (!nt || nt.declined) return;
     nt.loads += 1;
+    nt.asked = false; // a new page in a tab that wasn't added yet: ask again
     if (nt.fromLink || nt.loads >= 2) nt.ready = true;
     await chrome.storage.local.set({ recording: rec });
     if (nt.ready && tab.active) await ask(tab, rec);
@@ -290,6 +291,8 @@ chrome.tabs.onActivated.addListener(({ tabId }) => locked(async () => {
 }));
 async function ask(tab, rec) {
   if (rec.tabIds.includes(tab.id)) return;
+  const armed = await getArmed();
+  if (armed && armed.tabId === tab.id) return; // already said Yes: the + is waiting for a click
   rec.newTabs[tab.id].asked = true;
   await chrome.storage.local.set({ recording: rec });
   try {
@@ -298,8 +301,8 @@ async function ask(tab, rec) {
   } catch (err) {
     console.warn('[StepTrail] could not ask', err);
   } finally {
-    const armed = await getArmed();
-    if (!(armed && armed.tabId === tab.id)) await chrome.action.setPopup({ tabId: tab.id, popup: 'popup.html' }).catch(() => {});
+    const armedNow = await getArmed();
+    if (!(armedNow && armedNow.tabId === tab.id)) await chrome.action.setPopup({ tabId: tab.id, popup: 'popup.html' }).catch(() => {});
   }
 }
 
@@ -312,6 +315,23 @@ async function armAdd(tabId) {
   await chrome.storage.local.set({ armed: { tabId, mode: 'add', at: Date.now() } });
   await chrome.action.setPopup({ tabId, popup: '' });
   await tabBadge(tabId, 'add');
+  blinkAdd(tabId);
+  return { ok: true };
+}
+// Flash the green + a few times so it's easy to spot on the toolbar.
+async function blinkAdd(tabId) {
+  for (let i = 0; i < 6; i++) {
+    await new Promise((r) => setTimeout(r, 450));
+    const armed = await getArmed();
+    if (!armed || armed.tabId !== tabId || armed.mode !== 'add') return;
+    await chrome.action.setBadgeText({ tabId, text: i % 2 ? '+' : '' }).catch(() => {});
+  }
+  const armed = await getArmed();
+  if (armed && armed.tabId === tabId && armed.mode === 'add') await tabBadge(tabId, 'add');
+}
+async function declineTab(tabId) {
+  const rec = await getRecording();
+  if (rec && rec.newTabs && rec.newTabs[tabId]) { rec.newTabs[tabId].declined = true; await chrome.storage.local.set({ recording: rec }); }
   return { ok: true };
 }
 
@@ -354,6 +374,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case 'start': return { guideId: await startRecording(msg.title, msg.tabId, msg.guideId) };
       case 'openForRecording': return openForRecording(msg.url, msg.title, msg.guideId);
       case 'armAdd': return armAdd(msg.tabId);
+      case 'declineTab': return locked(() => declineTab(msg.tabId));
       case 'resume': return resumeIn(msg.tabId, !!msg.add);
       case 'stop': return { guideId: await stopRecording() };
       case 'click': await onClickStep(msg, sender); return { ok: true };

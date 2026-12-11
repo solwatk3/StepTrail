@@ -90,7 +90,15 @@ $('ask-yes').onclick = async () => {
   await chrome.runtime.sendMessage({ type: 'armAdd', tabId: tab && tab.id });
   window.close();
 };
-$('ask-no').onclick = () => window.close();
+$('ask-no').onclick = async () => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  await chrome.runtime.sendMessage({ type: 'declineTab', tabId: tab && tab.id });
+  window.close();
+};
+// The green + is only visible if StepTrail is pinned to the toolbar.
+if (askMode && chrome.action.getUserSettings) {
+  chrome.action.getUserSettings().then((st) => { if (st && st.isOnToolbar === false) $('ask-pin').hidden = false; }).catch(() => {});
+}
 
 // "Save the steps to": a new guide, or the end of an existing one.
 WM.getIndex().then((index) => {
