@@ -707,7 +707,7 @@ $('addfrom-dialog').addEventListener('close', async () => {
 
 // ---------- Back up, share and load guides ----------
 // A .steptrail file holds whole guides (steps, screenshots, notes) so they
-// can be moved to another computer or edited by a coworker. Blurs are made
+// can be moved to another computer or edited by someone on your team. Blurs are made
 // permanent first, so the file never holds what's under a blur.
 async function downloadGuides(guides, name, folder = 'Backups') {
   for (const g of guides) if (await lockBlurs(g)) await WM.saveGuide(g);
@@ -728,7 +728,7 @@ $('save-copy').onclick = async () => {
   await flushSave();
   await downloadGuides([guide], safeFileName(guide.title), await trailFolder(guide.trailId));
   if (guide) { guide = await WM.getGuide(guide.id); renderSteps(); }
-  showMsg('Saved an editable copy. Send it to a coworker; they open StepTrail, click Load guides on the Guides tab, and can edit it there.');
+  showMsg('Saved an editable copy. Send it to a teammate; they open StepTrail, click Load guides on the Guides tab, and can edit it there.');
 };
 $('load-btn').onclick = () => $('load-file').click();
 $('load-file').onchange = async (e) => {
@@ -763,7 +763,7 @@ $('load-file').onchange = async (e) => {
 
 // ---------- Owner-only: share the download page ----------
 // owner.json exists only in the owner's own StepTrail folder. It is never put
-// in the coworker zip or on GitHub, so this button shows only for the owner.
+// in the Trailhead zip or on GitHub, so this button shows only for the owner.
 fetch(chrome.runtime.getURL('owner.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((owner) => {
   if (!owner || !owner.shareUrl) return;
   $('share-btn').hidden = false;

@@ -7,7 +7,7 @@ Works in Chrome and Microsoft Edge. Nothing is uploaded anywhere: guides stay in
 
 ## What's in this repository
 - `extension/`: the browser extension itself (load this folder with **Load unpacked**).
-- `docs/`: the download page served by GitHub Pages, with the coworker zip and the START HERE install guide.
+- `docs/`: the download page served by GitHub Pages, with the Trailhead zip (StepTrail-Trailhead.zip) and the START HERE install guide.
 - `steptrail-launcher.applescript`: optional Mac Spotlight shortcut to open the dashboard.
 
 ## Install (Chrome or Edge)
@@ -24,13 +24,13 @@ Works in Chrome and Microsoft Edge. Nothing is uploaded anywhere: guides stay in
 - **Typing is never recorded**, only where you clicked plus a screenshot.
 - **Blurs are permanent on export**, in the exported file and in the copy saved in the browser.
 - Optional: Privacy tab > **Delete a guide from this browser after I export it**.
-The dashboard's **Privacy** tab explains all of this for coworkers.
+The dashboard's **Privacy** tab explains all of this for everyone you share StepTrail with.
 
 ## Dashboard
 Click the extension icon, then **Open dashboard**. It has three tabs:
 - **Guides**: totals at the top, then every guide with its website, step count and blur count. Edit, download HTML, save as PDF or delete from each row.
 - **Editor**: the guide you opened.
-- **How to**: the three-step how-to for coworkers.
+- **How to**: the three-step how-to for new StepTrail users.
 
 ## Safari (Mac, temporary)
 Safari only runs extensions that aren't from the App Store as "temporary" ones, which it removes when you quit Safari or after 24 hours.
@@ -74,7 +74,7 @@ Option+Shift+K (Alt+Shift+K on Windows) opens the extension, same as clicking it
 
 ## Back up and share editable guides
 - **Back up all** (Guides tab) saves every guide to a `.steptrail` file; **Load guides** brings them back on any computer.
-- **Save editable copy** (editor) saves one guide for a coworker to load and edit. Blurs are made permanent before saving.
+- **Save editable copy** (editor) saves one guide for someone on your team to load and edit. Blurs are made permanent before saving.
 
 ## Add to or combine guides
 - **Record more steps** (in the editor, or "Save the steps to" in the pop-up): new steps go to the end of an existing guide.
