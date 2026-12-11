@@ -174,6 +174,11 @@ dialog label.pick.on { background: var(--cream, #FAF8F5); }
 .step.drop-before { box-shadow: 0 -4px 0 var(--gold); }
 .step.drop-after { box-shadow: 0 4px 0 var(--gold); }
 .step.note { background: var(--blush); border-color: #EBCBD7; }
+/* Empty guide: box to paste, drop or choose screenshots (0.19.2) */
+.shot-drop { list-style: none; border: 2px dashed var(--gold); border-radius: 12px; padding: 36px 20px; text-align: center; background: #fffbea; margin-bottom: 16px; }
+.shot-drop.over { background: #fff3c4; border-style: solid; }
+.shot-drop-big { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+.shot-drop-sub { font-size: 14px; color: #555; margin-bottom: 14px; }
 .add-end { list-style: none; text-align: center; margin: -4px 0 20px; }
 .tip-edit { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0 42px; padding: 8px 10px; border-radius: 8px; background: #FFF8E1; border-left: 4px solid var(--gold); }
 .tip-edit.warn { background: #FDECEA; border-left-color: #B3261E; }

@@ -487,7 +487,8 @@ function renderSteps() {
     const c = li.querySelector('.shot canvas');
     if (c && li.dataset.id) sizes.set(li.dataset.id, [c.width, c.height]);
   });
-  $('steps').replaceChildren(...guide.steps.map((s, i) => stepCard(s, i)),
+  $('steps').replaceChildren(...(guide.steps.length ? [] : [shotDropBox()]),
+    ...guide.steps.map((s, i) => stepCard(s, i)),
     el('li', { className: 'add-end' }, button('+ Add a note step at the end', () => addNote(guide.steps.length), 'small')));
   $('steps').querySelectorAll(':scope > li.step').forEach((li) => {
     const c = li.querySelector('.shot canvas');
@@ -633,13 +634,32 @@ $('add-shot-file').onchange = (e) => {
   e.target.value = ''; // so the same file can be picked again later
   if (files.length && guide) addImageSteps(files, guide.steps.length);
 };
-// "New guide from screenshots" button on the Guides tab.
-$('shots-guide').onclick = () => $('shots-guide-file').click();
-$('shots-guide-file').onchange = (e) => {
-  const files = imageFiles(e.target.files);
-  e.target.value = '';
-  if (files.length) guideFromImages(files);
+// "New guide from screenshots" button on the Guides tab: opens an empty guide
+// with a box to paste, drop or choose screenshots (0.19.2).
+$('shots-guide').onclick = async () => {
+  const trailId = currentTrail && currentTrail !== 'unfiled' ? currentTrail : null;
+  const g = await WM.newGuide('Untitled guide', trailId);
+  location.hash = g.id; // opens it in the editor
 };
+
+// The box shown in a guide with no steps yet. Paste (Cmd/Ctrl+V) works
+// anywhere on the page; this box also takes dropped files and has a button
+// that opens the file picker.
+function shotDropBox() {
+  const box = el('li', { className: 'shot-drop' },
+    el('div', { className: 'shot-drop-big', textContent: 'Paste a screenshot here' }),
+    el('div', { className: 'shot-drop-sub', textContent: 'Copy a screen capture and press Cmd/Ctrl+V, or drag picture files onto this box.' }),
+    button('Choose files', () => $('add-shot-file').click(), 'small'));
+  box.addEventListener('dragover', (e) => { e.preventDefault(); box.classList.add('over'); });
+  box.addEventListener('dragleave', () => box.classList.remove('over'));
+  box.addEventListener('drop', (e) => {
+    e.preventDefault();
+    box.classList.remove('over');
+    const files = imageFiles(e.dataTransfer && e.dataTransfer.files);
+    if (files.length) addImageSteps(files, 0);
+  });
+  return box;
+}
 
 // ---------- Step list beside the editor (0.18.1) ----------
 // A small clickable list of every step (number, thumbnail, first words).
