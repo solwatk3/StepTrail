@@ -78,26 +78,7 @@ async function renderStep(step, canvas, opts = {}) {
 
   let hl = opts.noHighlight ? null : step.hl;
   if (opts.draft && opts.draft.mode === 'highlight') hl = opts.draft;
-  if (hl) {
-    const x = hl.x * W, y = hl.y * H, w = hl.w * W, h = hl.h * H;
-    const scale = W / 1280;
-    // Dim everything except the highlighted target.
-    ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
-    ctx.beginPath();
-    ctx.rect(0, 0, W, H);
-    roundRect(ctx, x, y, w, h, 6 * scale, false);
-    ctx.fill('evenodd');
-    // Dark outer line, then gold, so the box shows on light and dark pages.
-    roundRect(ctx, x, y, w, h, 6 * scale);
-    ctx.lineWidth = Math.max(6, 7 * scale);
-    ctx.strokeStyle = '#111111';
-    ctx.stroke();
-    ctx.lineWidth = Math.max(3, 4 * scale);
-    ctx.strokeStyle = HL_COLOR;
-    ctx.stroke();
-    ctx.restore();
-  }
+  if (hl) drawHighlight(ctx, hl, step.hlStyle || {}, W, H, !!opts.handles);
   let z = zoomBox(step, W, H);
   if (opts.draft && opts.draft.mode === 'zoom') z = opts.draft;
   if (z && (opts.showZoom || (opts.draft && opts.draft.mode === 'zoom'))) {
@@ -117,6 +98,46 @@ async function renderStep(step, canvas, opts = {}) {
     canvas.getContext('2d').drawImage(full, Math.round(z.x * W), Math.round(z.y * H), cw, ch, 0, 0, cw, ch);
   }
   return canvas;
+}
+
+// The box that points at what was clicked. style: { color, width: 'thin' |
+// 'medium' | 'thick', shape: 'box' | 'oval' }. No darkening around it.
+const HL_WIDTHS = { thin: 0.55, medium: 1, thick: 1.7 };
+function drawHighlight(ctx, hl, style, W, H, handles) {
+  const x = hl.x * W, y = hl.y * H, w = hl.w * W, h = hl.h * H;
+  const scale = W / 1280;
+  const k = HL_WIDTHS[style.width] || 1;
+  const color = style.color || HL_COLOR;
+  const shape = () => {
+    ctx.beginPath();
+    if (style.shape === 'oval') ctx.ellipse(x + w / 2, y + h / 2, w / 2 + 4 * scale, h / 2 + 4 * scale, 0, 0, Math.PI * 2);
+    else roundRect(ctx, x, y, w, h, 6 * scale, false);
+  };
+  ctx.save();
+  // A thin dark edge under the color keeps the box visible on light and dark pages.
+  shape();
+  ctx.lineWidth = Math.max(4, 7 * scale * k);
+  ctx.strokeStyle = 'rgba(17,17,17,0.85)';
+  ctx.stroke();
+  shape();
+  ctx.lineWidth = Math.max(2, 4 * scale * k);
+  ctx.strokeStyle = color;
+  ctx.stroke();
+  // Editor only: small squares on the corners and sides to drag.
+  if (handles) {
+    const s = Math.max(8, 10 * scale);
+    for (const [hx, hy] of highlightHandles(hl)) {
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(1.5, 2 * scale);
+      ctx.fillRect(hx * W - s / 2, hy * H - s / 2, s, s);
+      ctx.strokeRect(hx * W - s / 2, hy * H - s / 2, s, s);
+    }
+  }
+  ctx.restore();
+}
+// Handle positions (fractions), in the order nw, n, ne, e, se, s, sw, w.
+function highlightHandles(hl) {
+  const { x, y, w, h } = hl;
+  return [[x, y], [x + w / 2, y], [x + w, y], [x + w, y + h / 2], [x + w, y + h], [x + w / 2, y + h], [x, y + h], [x, y + h / 2]];
 }
 
 function escapeHtml(s) {

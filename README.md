@@ -66,6 +66,7 @@ Option+Shift+K (Alt+Shift+K on Windows) opens the extension, same as clicking it
 ## Pause, tips, notes and zoom
 - **Pause** in the pop-up while recording (icon shows **II**); **Resume recording** to carry on.
 - **Add tip** (yellow tip or red "watch out" box), **Add note below** (text-only step), **Zoom in** (crop the exported picture around the highlight, or drag a box when there's no highlight), **Zoom in on every step**.
+- Highlight box: drag it to move, drag its white squares to resize, and pick color, line thickness and shape (box or oval); **Use this look on every step** applies it to all. The background is never darkened.
 - Drag the **⋮⋮** handle to reorder; **Undo** or Cmd/Ctrl+Z reverses the last change.
 - Links that open a new tab are recorded as "Click X (it opens in a new tab)".
 

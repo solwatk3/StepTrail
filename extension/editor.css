@@ -196,3 +196,8 @@ dialog input.hex { width: 100px !important; font-family: ui-monospace, Menlo, Co
 .share-btn { background: transparent; color: var(--gold); border: 1px solid var(--gold); margin-right: 10px; }
 .share-btn:hover { background: rgba(201,162,39,.12); }
 #share-url { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+/* Highlight style (0.17) */
+.hl-style { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; }
+.hl-style select { font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--light); }
+.hl-color { width: 34px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
+.hl-hint { margin-left: auto; font-size: 12px; }

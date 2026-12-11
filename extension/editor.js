@@ -489,7 +489,7 @@ function stepCard(step, i) {
 
   const canvas = el('canvas');
   const shot = el('div', { className: 'shot' }, canvas);
-  const redraw = (draft) => (step.image ? renderStep(step, canvas, { draft, showZoom: true }) : null);
+  const redraw = (draft) => (step.image ? renderStep(step, canvas, { draft, showZoom: true, handles: !mode && !!step.hl }) : null);
 
   let mode = null; // 'blur' | 'highlight' | 'zoom' | null
   const blurBtn = button('Blur area', () => setMode(mode === 'blur' ? null : 'blur'), 'small');
@@ -510,13 +510,14 @@ function stepCard(step, i) {
     blurBtn.classList.toggle('on', m === 'blur');
     hlBtn.classList.toggle('on', m === 'highlight');
     shot.classList.toggle('drawing', !!m);
+    redraw(); // the move/resize squares only show when no tool is on
   }
 
   const tools = el('div', { className: 'step-tools' });
   if (step.image) {
     tools.append(blurBtn, hlBtn,
       button('Undo blur', () => { if (!step.blurs.length) return; pushUndo(); step.blurs.pop(); redraw(); scheduleSave(); }, 'small'),
-      button('No highlight', () => { pushUndo(); step.hl = null; redraw(); scheduleSave(); }, 'small'),
+      button('No highlight', () => { pushUndo(); step.hl = null; scheduleSave(); renderSteps(); }, 'small'),
       zoomBtn);
   }
   if (!step.tip) tools.append(button('Add tip', () => { pushUndo(); step.tip = { kind: 'tip', text: '' }; scheduleSave(); renderSteps(); $('steps').children[i].querySelector('.tip-edit textarea').focus(); }, 'small'));
@@ -531,6 +532,33 @@ function stepCard(step, i) {
     }, 'small danger'));
   li.append(tools);
 
+  // Highlight look: color, thickness, shape. Drag the box itself to move it,
+  // or its corner and side squares to resize it.
+  if (step.image && step.hl) {
+    const st = step.hlStyle || {};
+    const color = el('input', { type: 'color', value: st.color || '#C9A227', title: 'Highlight color', className: 'hl-color' });
+    const width = el('select', { title: 'Line thickness' },
+      el('option', { value: 'thin', textContent: 'Thin line' }), el('option', { value: 'medium', textContent: 'Medium line' }), el('option', { value: 'thick', textContent: 'Thick line' }));
+    width.value = st.width || 'medium';
+    const shape = el('select', { title: 'Shape' },
+      el('option', { value: 'box', textContent: 'Box' }), el('option', { value: 'oval', textContent: 'Oval' }));
+    shape.value = st.shape || 'box';
+    const apply = () => { step.hlStyle = { color: color.value, width: width.value, shape: shape.value }; redraw(); scheduleSave(); };
+    color.addEventListener('pointerdown', pushUndo, { once: true });
+    color.oninput = apply;
+    width.onchange = () => { pushUndo(); apply(); };
+    shape.onchange = () => { pushUndo(); apply(); };
+    const all = button('Use this look on every step', () => {
+      pushUndo();
+      const look = { color: color.value, width: width.value, shape: shape.value };
+      for (const o of guide.steps) if (o.image) o.hlStyle = { ...look };
+      scheduleSave(); renderSteps();
+      showMsg('Every step\u2019s highlight now uses this color, thickness and shape.', 'info');
+    }, 'small');
+    li.append(el('div', { className: 'hl-style' }, el('span', { className: 'sub', textContent: 'Highlight:' }), color, width, shape, all,
+      el('span', { className: 'sub hl-hint', textContent: 'Drag the box to move it, or a white square to resize it.' })));
+  }
+
   if (step.image) {
     li.append(shot);
     redraw();
@@ -541,16 +569,62 @@ function stepCard(step, i) {
       return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
     };
     const boxFrom = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
+    // Move or resize the highlight when no drawing tool is on.
+    let grab = null; // { kind: 'move' | handle index, from: point, orig: box }
+    const tol = () => 10 / canvas.getBoundingClientRect().width; // about 10 screen pixels
+    function hitTest(p) {
+      const hl = step.hl;
+      if (!hl) return null;
+      const t = tol(), ty = t * (canvas.width / canvas.height);
+      const hs = highlightHandles(hl);
+      for (let k = 0; k < hs.length; k++) if (Math.abs(p.x - hs[k][0]) < t && Math.abs(p.y - hs[k][1]) < ty) return k;
+      if (p.x > hl.x && p.x < hl.x + hl.w && p.y > hl.y && p.y < hl.y + hl.h) return 'move';
+      return null;
+    }
+    const CURSORS = ['nwse-resize', 'ns-resize', 'nesw-resize', 'ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize', 'ew-resize'];
     canvas.addEventListener('pointerdown', (e) => {
-      if (!mode) return;
+      if (!mode) {
+        const p = pos(e), hit = hitTest(p);
+        if (hit == null) return;
+        pushUndo();
+        grab = { kind: hit, from: p, orig: { ...step.hl } };
+        canvas.setPointerCapture(e.pointerId);
+        return;
+      }
       start = pos(e);
       canvas.setPointerCapture(e.pointerId);
     });
-    canvas.addEventListener('pointermove', (e) => { if (start) redraw({ ...boxFrom(start, pos(e)), mode }); });
+    canvas.addEventListener('pointermove', (e) => {
+      const p = pos(e);
+      if (grab) {
+        const o = grab.orig, dx = p.x - grab.from.x, dy = p.y - grab.from.y;
+        let { x, y, w, h } = o;
+        if (grab.kind === 'move') {
+          x = Math.min(1 - w, Math.max(0, x + dx)); y = Math.min(1 - h, Math.max(0, y + dy));
+        } else {
+          const k = grab.kind;
+          let x1 = o.x, y1 = o.y, x2 = o.x + o.w, y2 = o.y + o.h;
+          if ([0, 6, 7].includes(k)) x1 += dx;
+          if ([2, 3, 4].includes(k)) x2 += dx;
+          if ([0, 1, 2].includes(k)) y1 += dy;
+          if ([4, 5, 6].includes(k)) y2 += dy;
+          x = Math.max(0, Math.min(x1, x2)); y = Math.max(0, Math.min(y1, y2));
+          w = Math.min(1, Math.max(x1, x2)) - x; h = Math.min(1, Math.max(y1, y2)) - y;
+          w = Math.max(w, 0.01); h = Math.max(h, 0.01);
+        }
+        step.hl = { x, y, w, h };
+        redraw();
+        return;
+      }
+      if (start) { redraw({ ...boxFrom(start, p), mode }); return; }
+      if (!mode) { const hit = hitTest(p); canvas.style.cursor = hit == null ? '' : hit === 'move' ? 'move' : CURSORS[hit]; }
+    });
     canvas.addEventListener('pointerup', (e) => {
+      if (grab) { grab = null; scheduleSave(); redraw(); return; }
       if (!start) return;
       const box = boxFrom(start, pos(e));
       start = null;
+      const hadHl = !!step.hl;
       if (box.w > 0.005 && box.h > 0.005) {
         pushUndo();
         if (mode === 'blur') step.blurs.push(box);
@@ -559,6 +633,7 @@ function stepCard(step, i) {
         scheduleSave();
       }
       if (mode === 'highlight' || mode === 'zoom') setMode(null);
+      if (!hadHl && step.hl) { renderSteps(); return; } // show the highlight style controls
       redraw();
     });
   }
