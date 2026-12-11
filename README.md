@@ -66,6 +66,12 @@ Option+Shift+K (Alt+Shift+K on Windows) opens the extension, same as clicking it
 - Drag the **⋮⋮** handle to reorder; **Undo** or Cmd/Ctrl+Z reverses the last change.
 - Links that open a new tab are recorded as "Click X (it opens in a new tab)".
 
+## Trails (folders)
+- **+ New trail** on the Guides tab: give it a name, a color and (optionally) websites. New guides recorded on those websites go into it automatically, and unfiled guides from them can be swept in.
+- Drag a guide row onto a trail card to move it, or use the **Trail** menu in the row. Deleting a trail keeps its guides (they become Unfiled).
+- New recording and the pop-up let you pick a trail (default: automatic by website). Recording while a trail is open files the guide there.
+- Optional (Privacy tab): **Save downloaded guides into folders** saves HTML files to `Downloads/StepTrail/<trail name>/` and backups to `Downloads/StepTrail/Backups/` (asks once for the downloads permission).
+
 ## Back up and share editable guides
 - **Back up all** (Guides tab) saves every guide to a `.steptrail` file; **Load guides** brings them back on any computer.
 - **Save editable copy** (editor) saves one guide for a coworker to load and edit. Blurs are made permanent before saving.

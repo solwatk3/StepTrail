@@ -26,6 +26,7 @@ const WM = {
       stepCount: guide.steps.length,
       blurCount: guide.steps.reduce((n, st) => n + (st.blurs ? st.blurs.length : 0) + (st.lockedBlurs || 0), 0),
       site: WM.hostOf((guide.steps.find((st) => st.url) || {}).url || ''),
+      trailId: guide.trailId || null,
     };
     const i = index.findIndex((g) => g.id === guide.id);
     if (i >= 0) index[i] = entry;
@@ -39,15 +40,47 @@ const WM = {
     await chrome.storage.local.set({ guideIndex: index });
   },
 
-  async newGuide(title) {
+  async newGuide(title, trailId) {
     const guide = {
       id: WM.uid(),
       title: title || 'Untitled walkthrough',
       createdAt: Date.now(),
+      trailId: trailId || null,
       steps: [],
     };
     await WM.saveGuide(guide);
     return guide;
+  },
+
+  // ---------- Trails (folders of guides) ----------
+  // Each trail: { id, name, sites: ['portal.example.com', ...], color, createdAt }.
+  // A guide belongs to at most one trail (guide.trailId); none means Unfiled.
+  async getTrails() {
+    const { trails } = await chrome.storage.local.get('trails');
+    return trails || [];
+  },
+  async saveTrails(trails) {
+    await chrome.storage.local.set({ trails });
+  },
+  // The trail that files guides from this website automatically, if any.
+  // "example.com" also matches "www.example.com" and "apps.example.com".
+  async trailForUrl(url) {
+    const host = WM.hostOf(url).toLowerCase().replace(/:\d+$/, '');
+    if (!host) return null;
+    for (const t of await WM.getTrails()) {
+      for (const raw of t.sites || []) {
+        const site = String(raw).toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/:\d+$/, '').trim();
+        if (site && (host === site || host.endsWith('.' + site))) return t.id;
+      }
+    }
+    return null;
+  },
+  // Moves a guide into a trail (null = Unfiled).
+  async setGuideTrail(id, trailId) {
+    const g = await WM.getGuide(id);
+    if (!g) return;
+    g.trailId = trailId || null;
+    await WM.saveGuide(g);
   },
 
   // Permission pattern for one website, e.g. "https://myportal.example.com/*".

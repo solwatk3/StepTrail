@@ -133,13 +133,13 @@ async function removeRecorderAndAccess() {
 }
 
 let startLock = Promise.resolve();
-function startRecording(title, tabId, guideId) {
-  const run = startLock.then(() => startRecordingNow(title, tabId, guideId));
+function startRecording(title, tabId, guideId, trailId) {
+  const run = startLock.then(() => startRecordingNow(title, tabId, guideId, trailId));
   startLock = run.catch(() => {});
   return run;
 }
 
-async function startRecordingNow(title, tabId, guideId) {
+async function startRecordingNow(title, tabId, guideId, trailId) {
   const current = await getRecording();
   if (current) return current.guideId;
   const tab = tabId != null
@@ -157,7 +157,10 @@ async function startRecordingNow(title, tabId, guideId) {
   if (armed) await disarm(armed.tabId);
   // Either add steps to an existing guide, or start a new one.
   const existing = guideId ? await WM.getGuide(guideId) : null;
-  const guide = existing || await WM.newGuide(title || tab.title || 'Untitled walkthrough');
+  // A new guide goes into the trail you picked, or else the trail that
+  // collects this website automatically, or else Unfiled.
+  const trail = trailId === 'auto' || trailId == null ? await WM.trailForUrl(tab.url) : trailId || null;
+  const guide = existing || await WM.newGuide(title || tab.title || 'Untitled walkthrough', trail);
   await chrome.storage.local.set({ recording: { guideId: guide.id, startedAt: Date.now(), tabIds: [tab.id], lostTabId: null, askedTabIds: [] } });
   await tabBadge(tab.id, 'rec');
   // First step: where to start. When adding to a guide that already ends on
@@ -252,11 +255,11 @@ async function getArmed() {
   return armed || null;
 }
 
-async function openForRecording(url, title, guideId) {
+async function openForRecording(url, title, guideId, trailId) {
   const tab = await chrome.tabs.create({ url, active: true });
   const old = await getArmed();
   if (old) await disarm(old.tabId);
-  await chrome.storage.local.set({ armed: { tabId: tab.id, title, guideId: guideId || null, mode: 'start', at: Date.now() } });
+  await chrome.storage.local.set({ armed: { tabId: tab.id, title, guideId: guideId || null, trailId: trailId || 'auto', mode: 'start', at: Date.now() } });
   await chrome.action.setPopup({ tabId: tab.id, popup: '' });
   await tabBadge(tab.id, 'go');
   return { tabId: tab.id };
@@ -396,7 +399,7 @@ chrome.action.onClicked.addListener(async (tab) => {
     return;
   }
   try {
-    await startRecording(armed.title, tab.id, armed.guideId);
+    await startRecording(armed.title, tab.id, armed.guideId, armed.trailId);
   } catch (err) {
     await tabBadge(tab.id, 'off');
     await chrome.storage.local.set({ lastError: { message: err.message, at: Date.now() } });
@@ -421,8 +424,8 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     switch (msg.type) {
-      case 'start': return { guideId: await startRecording(msg.title, msg.tabId, msg.guideId) };
-      case 'openForRecording': return openForRecording(msg.url, msg.title, msg.guideId);
+      case 'start': return { guideId: await startRecording(msg.title, msg.tabId, msg.guideId, msg.trailId) };
+      case 'openForRecording': return openForRecording(msg.url, msg.title, msg.guideId, msg.trailId);
       case 'armAdd': return armAdd(msg.tabId);
       case 'pause': return setPaused(msg.paused);
       case 'declineTab': return locked(() => declineTab(msg.tabId));

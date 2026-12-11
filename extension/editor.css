@@ -160,3 +160,27 @@ dialog label.pick.on { background: var(--cream, #FAF8F5); }
 .tip-edit select { font: inherit; font-size: 13px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
 .tip-edit textarea { flex: 1; font-size: 14px; padding: 5px 10px; resize: vertical; }
 .tip-x { flex: none; }
+
+/* ---------- 0.15: Trails (folders) ---------- */
+.trails-head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; flex-wrap: wrap; }
+.trails-head .sec { margin: 0; font-family: 'Playfair Display', Georgia, serif; font-size: 20px; }
+.trails { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.trail { position: relative; display: flex; gap: 12px; align-items: center; padding: 12px 14px; background: var(--light); border: 1px solid var(--line); border-left: 5px solid var(--tc); border-radius: 10px; cursor: pointer; transition: box-shadow .15s, transform .15s; }
+.trail:hover { box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+.trail.on { border-color: var(--tc); box-shadow: 0 0 0 2px var(--tc) inset; }
+.trail.drop { transform: scale(1.03); box-shadow: 0 0 0 3px var(--gold); }
+body.dragging-guide .trail { border-style: dashed; border-left-style: solid; }
+.trail-icon { flex: none; width: 30px; height: 24px; border-radius: 4px 4px 6px 6px; background: var(--tc); position: relative; opacity: .9; }
+.trail-icon::before { content: ''; position: absolute; left: 0; top: -5px; width: 13px; height: 7px; border-radius: 3px 3px 0 0; background: var(--tc); }
+.trail-body { min-width: 0; flex: 1; }
+.trail-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trail-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trail-edit { position: absolute; top: 6px; right: 6px; padding: 2px 8px !important; font-size: 12px !important; opacity: 0; }
+.trail:hover .trail-edit { opacity: 1; }
+.trail-pick { font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--light); max-width: 160px; }
+.trail-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+dialog textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+.swatches { display: flex; gap: 8px; }
+.swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); padding: 0; cursor: pointer; }
+.swatch.on { box-shadow: 0 0 0 3px var(--dark); }
+#trail-delete { margin-right: auto; }

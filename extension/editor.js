@@ -51,7 +51,7 @@ function showTab(name) {
 document.querySelectorAll('nav .tabs button').forEach((b) => {
   b.onclick = () => {
     if (b.dataset.tab === 'editor' && guide) location.hash = guide.id;
-    else if (b.dataset.tab === 'guides') location.hash = '';
+    else if (b.dataset.tab === 'guides') { if (location.hash.length > 1) location.hash = ''; else { showTab('guides'); renderGuides(); } }
     else showTab(b.dataset.tab);
   };
 });
@@ -95,6 +95,48 @@ async function lockBeforeExport(g) {
   }
 }
 
+// ---------- Saving files into folders ----------
+// With "Save downloaded guides into folders" on (it needs the optional
+// "downloads" permission), files go to Downloads/StepTrail/<trail name>/.
+// Otherwise they're downloaded the normal way.
+const DL = { permissions: ['downloads'] };
+async function canSortDownloads() {
+  return chrome.permissions.contains(DL).catch(() => false);
+}
+function folderName(s) {
+  return (s || '').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Unfiled';
+}
+async function trailFolder(trailId) {
+  const t = trailId && (await WM.getTrails()).find((x) => x.id === trailId);
+  return folderName(t ? t.name : 'Unfiled');
+}
+// Returns where the file went, for the message shown afterwards.
+async function saveFile(blob, folder, fileName) {
+  const url = URL.createObjectURL(blob);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  if (await canSortDownloads()) {
+    try {
+      await chrome.downloads.download({ url, filename: `StepTrail/${folder}/${fileName}`, conflictAction: 'uniquify' });
+      return `Downloads/StepTrail/${folder}`;
+    } catch (err) { console.warn('[StepTrail] folder download failed', err); }
+  }
+  el('a', { href: url, download: fileName }).click();
+  return 'your Downloads folder';
+}
+async function showSortDownloads() { $('set-sort-downloads').checked = await canSortDownloads(); }
+$('set-sort-downloads').onchange = async (e) => {
+  if (e.target.checked) {
+    let ok = false;
+    try { ok = await chrome.permissions.request(DL); } catch { ok = false; }
+    showMsg(ok ? 'Downloaded guides will now be saved in Downloads/StepTrail/, in a folder for each trail.' : 'Not turned on: the browser\u2019s request was declined.', ok ? 'ok' : 'info');
+  } else {
+    await chrome.permissions.remove(DL);
+    showMsg('Turned off. Downloads go straight to your Downloads folder again.', 'info');
+  }
+  showSortDownloads();
+};
+showSortDownloads();
+
 // ---------- Export (used by the table and the editor) ----------
 async function exportHtml(g, btn) {
   const label = btn && btn.textContent;
@@ -102,15 +144,13 @@ async function exportHtml(g, btn) {
   try {
     await lockBeforeExport(g);
     const html = buildGuideHTML(g, await bakeAll(g));
-    const a = el('a', { href: URL.createObjectURL(new Blob([html], { type: 'text/html' })), download: safeFileName(g.title) + '.html' });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    const where = await saveFile(new Blob([html], { type: 'text/html' }), await trailFolder(g.trailId), safeFileName(g.title) + '.html');
     if ((await getSettings()).deleteAfterExport) {
       await WM.deleteGuide(g.id);
       showMsg(`Downloaded "${g.title}" and deleted it from this browser. The file you downloaded is now the only copy.`);
       if (guide && guide.id === g.id) location.hash = '';
     } else {
-      showMsg(`Downloaded "${g.title}". Attach the file to an email, or use Save as PDF to share it as a link.`);
+      showMsg(`Saved "${g.title}" to ${where}. Attach the file to an email, or use Save as PDF to share it as a link.`);
     }
   } catch (err) {
     showMsg('Could not export: ' + err.message, 'err');
@@ -156,16 +196,36 @@ async function renderGuides() {
     tile('Last updated', latest ? ago(latest.updatedAt || latest.createdAt) : '—', latest ? latest.title : ''),
   );
 
+  const trails = await WM.getTrails();
+  const trailById = Object.fromEntries(trails.map((t) => [t.id, t]));
+  // A guide whose trail was deleted counts as Unfiled.
+  const trailOf = (g) => (g.trailId && trailById[g.trailId] ? g.trailId : '');
+  if (currentTrail && currentTrail !== 'unfiled' && !trailById[currentTrail]) currentTrail = null;
+  renderTrails(index, trails, trailOf);
+
   const q = $('search').value.trim().toLowerCase();
-  const shown = index.filter((g) => !q || g.title.toLowerCase().includes(q) || (g.site || '').includes(q));
-  $('guide-count').textContent = q ? `${shown.length} of ${index.length}` : `${index.length}`;
-  $('no-guides').hidden = index.length > 0;
+  const inView = index.filter((g) => currentTrail == null || (currentTrail === 'unfiled' ? !trailOf(g) : trailOf(g) === currentTrail));
+  const shown = inView.filter((g) => !q || g.title.toLowerCase().includes(q) || (g.site || '').includes(q));
+  $('list-title').textContent = currentTrail == null ? 'All guides' : currentTrail === 'unfiled' ? 'Unfiled guides' : trailById[currentTrail].name;
+  $('guide-count').textContent = q ? `${shown.length} of ${inView.length}` : `${inView.length}`;
+  $('no-guides').hidden = inView.length > 0;
+  $('no-guides').innerHTML = index.length ? 'No guides in this trail yet. Drag one here from <b>All guides</b>, or start a <b>New recording</b> while this trail is open.' : 'No guides yet. Click <b>New recording</b> to make your first one.';
 
   $('guide-rows').replaceChildren(...shown.map((g) => {
     const open = () => { location.hash = g.id; };
     const stop = (fn) => (e) => { e.stopPropagation(); fn(e); };
-    const tr = el('tr', { className: 'clickable', onclick: open },
+    // Move between trails from the row's own menu.
+    const pick = el('select', { className: 'trail-pick', title: 'Move to a trail', onclick: (e) => e.stopPropagation() },
+      el('option', { value: '', textContent: 'Unfiled' }),
+      ...trails.map((t) => el('option', { value: t.id, textContent: t.name })));
+    pick.value = trailOf(g);
+    pick.onchange = async () => {
+      await WM.setGuideTrail(g.id, pick.value || null);
+      showMsg(pick.value ? `Moved "${g.title}" to ${trailById[pick.value].name}.` : `"${g.title}" is now unfiled.`, 'info');
+    };
+    const tr = el('tr', { className: 'clickable', onclick: open, draggable: true },
       el('td', {}, el('div', { className: 'gt', textContent: g.title })),
+      el('td', {}, trailOf(g) ? el('span', { className: 'trail-dot', style: `background:${trailById[trailOf(g)].color || '#C9A227'}` }) : '', pick),
       el('td', {}, el('span', { className: 'site', textContent: g.site || '—' })),
       el('td', { className: 'num', textContent: g.stepCount }),
       el('td', { className: 'num' }, g.blurCount ? el('span', { className: 'blur-badge', textContent: g.blurCount }) : '0'),
@@ -176,10 +236,109 @@ async function renderGuides() {
         button('PDF', stop(async () => exportPdf(await WM.getGuide(g.id))), 'small'),
         button('Delete', stop(async () => { if (await removeGuide(g.id, g.title)) renderGuides(); }), 'small danger'),
       ));
+    tr.addEventListener('dragstart', (e) => { e.dataTransfer.setData('application/x-steptrail-guide', g.id); e.dataTransfer.effectAllowed = 'move'; document.body.classList.add('dragging-guide'); });
+    tr.addEventListener('dragend', () => document.body.classList.remove('dragging-guide'));
     return tr;
   }));
 }
 $('search').oninput = renderGuides;
+
+// ---------- Trails (folders) ----------
+const TRAIL_COLORS = ['#C9A227', '#C2577A', '#1E7B45', '#3B5B7A', '#8A5A00', '#111111'];
+let currentTrail = null; // null = all guides, 'unfiled', or a trail id
+
+function renderTrails(index, trails, trailOf) {
+  const count = (id) => index.filter((g) => (id === 'unfiled' ? !trailOf(g) : trailOf(g) === id)).length;
+  const card = (id, name, n, color, sub, editable) => {
+    const c = el('div', { className: 'trail' + ((currentTrail ?? null) === id ? ' on' : ''), style: `--tc:${color}` },
+      el('div', { className: 'trail-icon' }),
+      el('div', { className: 'trail-body' },
+        el('div', { className: 'trail-name', textContent: name }),
+        el('div', { className: 'trail-sub', textContent: `${n} guide${n === 1 ? '' : 's'}${sub ? ' · ' + sub : ''}` })));
+    c.onclick = () => { currentTrail = id; renderGuides(); };
+    if (editable) c.append(button('Edit', (e) => { e.stopPropagation(); openTrailDialog(trails.find((t) => t.id === id)); }, 'small trail-edit'));
+    // Drop a guide row here to move it into this trail.
+    if (id !== null) {
+      c.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('application/x-steptrail-guide')) { e.preventDefault(); c.classList.add('drop'); } });
+      c.addEventListener('dragleave', () => c.classList.remove('drop'));
+      c.addEventListener('drop', async (e) => {
+        e.preventDefault(); c.classList.remove('drop');
+        const gid = e.dataTransfer.getData('application/x-steptrail-guide');
+        if (!gid) return;
+        await WM.setGuideTrail(gid, id === 'unfiled' ? null : id);
+        showMsg(id === 'unfiled' ? 'Guide moved to Unfiled.' : `Guide moved to ${name}.`, 'info');
+      });
+    }
+    return c;
+  };
+  $('trails').replaceChildren(
+    card(null, 'All guides', index.length, '#111111', '', false),
+    ...trails.map((t) => card(t.id, t.name, count(t.id), t.color || '#C9A227', (t.sites || []).length ? 'auto: ' + t.sites.join(', ') : '', true)),
+    card('unfiled', 'Unfiled', count('unfiled'), '#BDBDBD', '', false));
+}
+
+let editingTrail = null;
+let trailColor = TRAIL_COLORS[0];
+function openTrailDialog(trail) {
+  editingTrail = trail || null;
+  $('trail-head').textContent = trail ? 'Edit trail' : 'New trail';
+  $('trail-name').value = trail ? trail.name : '';
+  $('trail-sites').value = trail ? (trail.sites || []).join('\n') : '';
+  $('trail-sweep').checked = true;
+  trailColor = trail ? trail.color || TRAIL_COLORS[0] : TRAIL_COLORS[0];
+  const drawSwatches = () => $('trail-colors').replaceChildren(...TRAIL_COLORS.map((c) => {
+    const b = el('button', { type: 'button', className: 'swatch' + (c === trailColor ? ' on' : ''), style: `background:${c}`, title: c });
+    b.onclick = () => { trailColor = c; drawSwatches(); };
+    return b;
+  }));
+  drawSwatches();
+  // Editing shows a Delete button; deleting a trail keeps its guides (they become Unfiled).
+  let del = $('trail-delete');
+  if (trail && !del) {
+    del = el('button', { type: 'button', id: 'trail-delete', className: 'danger', textContent: 'Delete trail' });
+    $('trail-dialog').querySelector('.dialog-actions').prepend(del);
+  }
+  if (del) {
+    del.hidden = !trail;
+    del.onclick = async () => {
+      if (!confirm(`Delete the trail "${trail.name}"? Its guides are kept and become Unfiled.`)) return;
+      await WM.saveTrails((await WM.getTrails()).filter((t) => t.id !== trail.id));
+      $('trail-dialog').close('cancel');
+      if (currentTrail === trail.id) currentTrail = null;
+      showMsg(`Deleted the trail "${trail.name}". Its guides are now Unfiled.`, 'info');
+      renderGuides();
+    };
+  }
+  $('trail-dialog').showModal();
+  $('trail-name').focus();
+}
+$('new-trail').onclick = () => openTrailDialog(null);
+$('trail-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('trail-dialog').close('go'); } });
+$('trail-dialog').addEventListener('close', async () => {
+  if ($('trail-dialog').returnValue !== 'go') return;
+  const name = $('trail-name').value.trim();
+  if (!name) { showMsg('Give the trail a name, then try again.', 'err'); return; }
+  const sites = $('trail-sites').value.split(/[\n,]+/).map((x) => x.trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '')).filter(Boolean);
+  const trails = await WM.getTrails();
+  let t = editingTrail && trails.find((x) => x.id === editingTrail.id);
+  if (t) Object.assign(t, { name, sites, color: trailColor });
+  else { t = { id: WM.uid(), name, sites, color: trailColor, createdAt: Date.now() }; trails.push(t); }
+  await WM.saveTrails(trails);
+  // Sweep: unfiled guides from these websites move in now.
+  let moved = 0;
+  if ($('trail-sweep').checked && sites.length) {
+    const known = new Set(trails.map((x) => x.id));
+    for (const g of await WM.getIndex()) {
+      if (g.trailId && known.has(g.trailId)) continue;
+      const full = await WM.getGuide(g.id);
+      const url = full && (full.steps.find((st) => st.url) || {}).url;
+      if (url && (await WM.trailForUrl(url)) === t.id) { full.trailId = t.id; await WM.saveGuide(full); moved++; }
+    }
+  }
+  currentTrail = t.id;
+  showMsg(`Saved the trail "${name}".${moved ? ` Moved ${moved} unfiled guide${moved === 1 ? '' : 's'} into it.` : ''}${sites.length ? ' New guides from its websites will go here automatically.' : ''}`);
+  renderGuides();
+});
 
 // ---------- Editor tab ----------
 async function openGuide(id) {
@@ -410,6 +569,16 @@ function openNewDialog(target) {
   $('new-go').textContent = 'Open site';
   $('new-url').value = last ? last.url : '';
   $('new-title').value = '';
+  $('new-trail-label').style.display = target ? 'none' : '';
+  $('new-trail-pick').style.display = target ? 'none' : '';
+  WM.getTrails().then((trails) => {
+    $('new-trail-pick').replaceChildren(
+      el('option', { value: 'auto', textContent: 'Automatic (by website)' }),
+      el('option', { value: '', textContent: 'Unfiled' }),
+      ...trails.map((t) => el('option', { value: t.id, textContent: t.name })));
+    // Recording while a trail is open files the new guide there.
+    $('new-trail-pick').value = currentTrail && currentTrail !== 'unfiled' ? currentTrail : currentTrail === 'unfiled' ? '' : 'auto';
+  });
   $('new-dialog').showModal();
   if (target) $('new-url').select();
 }
@@ -429,7 +598,7 @@ $('new-dialog').addEventListener('close', async () => {
   if (!WM.sitePattern(url)) { showMsg('That doesn\'t look like a website address. Try something like permits.example.gov', 'err'); return; }
   // The browser only lets StepTrail see a tab after you click its icon there,
   // so the site opens with the icon showing GO: one click starts recording.
-  await chrome.runtime.sendMessage({ type: 'openForRecording', url, title: $('new-title').value.trim(), guideId: addingTo ? addingTo.id : null });
+  await chrome.runtime.sendMessage({ type: 'openForRecording', url, title: $('new-title').value.trim(), guideId: addingTo ? addingTo.id : null, trailId: $('new-trail-pick').value });
   showMsg(addingTo
     ? `Opened in a new tab. Click the StepTrail icon there (it shows GO) or press Option+Shift+K, and new steps go to the end of "${addingTo.title}".`
     : 'Opened in a new tab. Click the StepTrail icon there (it shows GO) or press Option+Shift+K to start recording.', 'info');
@@ -474,7 +643,7 @@ $('combine-dialog').addEventListener('close', async () => {
   const parts = [];
   for (const id of picked) { const g = await WM.getGuide(id); if (g) parts.push(g); }
   const title = $('combine-title').value.trim() || parts.map((g) => g.title).join(' + ');
-  const combined = await WM.newGuide(title);
+  const combined = await WM.newGuide(title, parts[0] && parts[0].trailId);
   combined.intro = parts.map((g) => g.intro).filter(Boolean).join('\n\n');
   combined.steps = parts.flatMap((g) => copySteps(g.steps));
   await WM.saveGuide(combined);
@@ -506,12 +675,12 @@ $('addfrom-dialog').addEventListener('close', async () => {
 // A .steptrail file holds whole guides (steps, screenshots, notes) so they
 // can be moved to another computer or edited by a coworker. Blurs are made
 // permanent first, so the file never holds what's under a blur.
-async function downloadGuides(guides, name) {
+async function downloadGuides(guides, name, folder = 'Backups') {
   for (const g of guides) if (await lockBlurs(g)) await WM.saveGuide(g);
-  const data = { app: 'StepTrail', format: 1, savedAt: new Date().toISOString(), guides };
-  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })), download: name + '.steptrail' });
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  const allTrails = await WM.getTrails();
+  const used = new Set(guides.map((g) => g.trailId).filter(Boolean));
+  const data = { app: 'StepTrail', format: 1, savedAt: new Date().toISOString(), trails: allTrails.filter((t) => used.has(t.id)), guides };
+  return saveFile(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'Backups', name + '.steptrail');
 }
 $('backup-btn').onclick = async () => {
   const index = await WM.getIndex();
@@ -523,7 +692,7 @@ $('backup-btn').onclick = async () => {
 };
 $('save-copy').onclick = async () => {
   await flushSave();
-  await downloadGuides([guide], safeFileName(guide.title));
+  await downloadGuides([guide], safeFileName(guide.title), await trailFolder(guide.trailId));
   if (guide) { guide = await WM.getGuide(guide.id); renderSteps(); }
   showMsg('Saved an editable copy. Send it to a coworker; they open StepTrail, click Load guides on the Guides tab, and can edit it there.');
 };
@@ -536,10 +705,19 @@ $('load-file').onchange = async (e) => {
   try { data = JSON.parse(await file.text()); } catch { data = null; }
   if (!data || data.app !== 'StepTrail' || !Array.isArray(data.guides)) { showMsg('That file isn’t a StepTrail backup or guide copy.', 'err'); return; }
   const have = new Set((await WM.getIndex()).map((g) => g.id));
+  // Trails in the file are matched to yours by name, or added.
+  const trails = await WM.getTrails();
+  const trailMap = {};
+  for (const t of data.trails || []) {
+    let mine = trails.find((x) => x.name.toLowerCase() === String(t.name || '').toLowerCase());
+    if (!mine) { mine = { ...t, id: trails.some((x) => x.id === t.id) ? WM.uid() : t.id }; trails.push(mine); }
+    trailMap[t.id] = mine.id;
+  }
+  await WM.saveTrails(trails);
   let n = 0;
   for (const g of data.guides) {
     if (!g || !Array.isArray(g.steps)) continue;
-    const copy = { ...g, id: have.has(g.id) ? WM.uid() : (g.id || WM.uid()), title: g.title || 'Loaded guide' };
+    const copy = { ...g, id: have.has(g.id) ? WM.uid() : (g.id || WM.uid()), title: g.title || 'Loaded guide', trailId: trailMap[g.trailId] || null };
     if (have.has(g.id)) copy.title += ' (loaded copy)';
     copy.steps = copy.steps.map((st) => ({ blurs: [], ...st, id: st.id || WM.uid() }));
     await WM.saveGuide(copy);
@@ -551,7 +729,7 @@ $('load-file').onchange = async (e) => {
 
 // ---------- Live updates ----------
 chrome.storage.onChanged.addListener((changes) => {
-  if (changes.guideIndex) renderGuides();
+  if (changes.guideIndex || changes.trails) renderGuides();
   if (guide && changes['guide:' + guide.id] && !saveTimer) {
     const fresh = changes['guide:' + guide.id].newValue;
     if (fresh && fresh.steps.length !== guide.steps.length) { guide = fresh; renderSteps(); }

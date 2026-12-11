@@ -69,7 +69,7 @@ function openEditor(guideId) {
 
 $('start').onclick = async () => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const res = await chrome.runtime.sendMessage({ type: 'start', title: $('title').value.trim(), tabId: tab && tab.id, guideId: $('target').value || null });
+  const res = await chrome.runtime.sendMessage({ type: 'start', title: $('title').value.trim(), tabId: tab && tab.id, guideId: $('target').value || null, trailId: $('trail').value });
   if (res && res.error) { showError(res.error); return; }
   window.close();
 };
@@ -107,8 +107,12 @@ if (askMode && chrome.action.getUserSettings) {
 WM.getIndex().then((index) => {
   for (const g of index) $('target').append(Object.assign(document.createElement('option'), { value: g.id, textContent: `End of "${g.title}"` }));
 });
+WM.getTrails().then((trails) => {
+  for (const t of trails) $('trail').append(Object.assign(document.createElement('option'), { value: t.id, textContent: t.name }));
+});
 $('target').onchange = () => {
   const adding = !!$('target').value;
+  $('trail-row').hidden = adding;
   $('title').disabled = adding;
   $('title').placeholder = adding ? 'Adding to an existing guide' : 'e.g. How to submit a leave request';
   $('start').textContent = adding ? '● Record more steps' : '● Start recording';

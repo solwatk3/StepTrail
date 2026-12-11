@@ -34,8 +34,15 @@
     <!-- ---------- Guides tab ---------- -->
     <section class="tab on" id="tab-guides">
       <div class="tiles" id="tiles"></div>
+      <div class="trails-head">
+        <h2 class="sec">Trails</h2>
+        <span class="sub">Folders for your guides. Drag a guide onto a trail to move it, or let a trail collect guides from its websites automatically.</span>
+        <span class="spacer"></span>
+        <button id="new-trail" class="small">+ New trail</button>
+      </div>
+      <div class="trails" id="trails"></div>
       <div class="card">
-        <h2>All guides <span class="count" id="guide-count"></span><span class="spacer"></span>
+        <h2><span id="list-title">All guides</span> <span class="count" id="guide-count"></span><span class="spacer"></span>
           <button id="combine-btn" class="small">Combine guides</button>
           <button id="backup-btn" class="small">Back up all</button>
           <button id="load-btn" class="small">Load guides</button>
@@ -44,7 +51,7 @@
         </h2>
         <div class="scroll">
           <table>
-            <thead><tr><th>Guide</th><th>Website</th><th class="num">Steps</th><th class="num">Blurs</th><th>Updated</th><th></th></tr></thead>
+            <thead><tr><th>Guide</th><th>Trail</th><th>Website</th><th class="num">Steps</th><th class="num">Blurs</th><th>Updated</th><th></th></tr></thead>
             <tbody id="guide-rows"></tbody>
           </table>
         </div>
@@ -88,6 +95,7 @@
           <p><b>Need a break mid-recording?</b> Click the icon and press <b>Pause</b> (the icon shows <b>II</b>); nothing is recorded until you press <b>Resume recording</b>.</p>
           <p><b>Make it easier to follow:</b> <b>Add tip</b> puts a yellow tip or red "watch out" box on a step, <b>Add note below</b> adds a text-only step, and <b>Zoom in</b> crops the picture around the highlight so it's readable on a phone. Drag the <b>⋮⋮</b> handle to move steps, and <b>Undo</b> (or Cmd/Ctrl+Z) reverses the last change.</p>
           <p><b>Back up all</b> saves every guide to one file; <b>Load guides</b> brings them back on any computer. <b>Save editable copy</b> in the editor makes a file of one guide for a coworker to load and edit.</p>
+          <p><b>Trails</b> are folders for guides. Click <b>+ New trail</b>, name it, and optionally list websites: new guides from those sites are filed there automatically. Drag a guide onto a trail to move it, or use the Trail menu in its row. Turn on <b>Save downloaded guides into folders</b> (Privacy tab) and HTML files land in Downloads/StepTrail/&lt;trail name&gt;.</p>
           <p><b>Combine guides</b> (on the Guides tab) makes one new guide from several, in the order you tick them. The originals stay as they are.</p>
           <p>Guides are saved only in this browser. Export the ones you want to keep somewhere else.</p>
           <p>Screenshots show the visible part of the page at the moment you press the mouse. Click at a normal pace so each page has time to load.</p>
@@ -114,6 +122,7 @@
         <h2>Your settings</h2>
         <div class="body">
           <label class="toggle-row"><input type="checkbox" id="set-auto-tabs"> <span><b>Record new tabs automatically</b> <span class="opt-tag">Optional</span><br><span class="sub">When a recording opens a new tab, StepTrail captures it and keeps recording there with no extra click. To do that your browser makes you give StepTrail access to all websites, and it shows its "read and change all your data" warning when you turn this on. StepTrail still only looks at a page while you're recording, and it still never reads what you type or sends anything anywhere. Turn it off to take that access back.</span></span></label>
+          <label class="toggle-row" style="margin-top:14px"><input type="checkbox" id="set-sort-downloads"> <span><b>Save downloaded guides into folders</b><br><span class="sub">HTML files and backups go to <b>Downloads/StepTrail/</b>, in a folder named after each guide's trail. Your browser asks once to let StepTrail manage downloads. (PDFs are saved where you choose in the print window.)</span></span></label>
           <label class="toggle-row" style="margin-top:14px"><input type="checkbox" id="set-delete-after"> <span><b>Delete a guide from this browser after I export it</b><br><span class="sub">Good for guides with sensitive pages. The exported file becomes the only copy.</span></span></label>
         </div>
       </div>
@@ -137,10 +146,29 @@
       <input type="text" id="new-url" placeholder="e.g. permits.example.gov/apply">
       <label for="new-title" id="new-title-label">Guide name</label>
       <input type="text" id="new-title" placeholder="e.g. How to apply for a parking permit">
+      <label for="new-trail-pick" id="new-trail-label">Trail (folder)</label>
+      <select id="new-trail-pick"></select>
       <p class="sub">The site opens in a new tab with the StepTrail icon showing <b>GO</b>. Click it once (or press Option+Shift+K / Alt+Shift+K) and recording starts. Your browser only lets StepTrail see a tab after you click its icon, which is why this one click is needed.</p>
       <div class="dialog-actions">
         <button value="cancel">Cancel</button>
         <button value="go" class="primary" id="new-go">Open site</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="trail-dialog">
+    <form method="dialog">
+      <h3 id="trail-head">New trail</h3>
+      <label for="trail-name">Trail name</label>
+      <input type="text" id="trail-name" placeholder="e.g. Admissions forms">
+      <label for="trail-sites">Collect guides from these websites automatically <span class="sub">(optional, one per line)</span></label>
+      <textarea id="trail-sites" rows="3" placeholder="e.g. acc.example.edu&#10;portal.example.gov"></textarea>
+      <label class="toggle-row" style="margin-top:8px"><input type="checkbox" id="trail-sweep" checked> <span class="sub">Also move unfiled guides from these websites into this trail now</span></label>
+      <label>Color</label>
+      <div class="swatches" id="trail-colors"></div>
+      <div class="dialog-actions">
+        <button value="cancel">Cancel</button>
+        <button value="go" class="primary" id="trail-go">Save trail</button>
       </div>
     </form>
   </dialog>
