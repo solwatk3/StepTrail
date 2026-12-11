@@ -206,6 +206,13 @@ async function onClickStep(msg, sender) {
       w: Math.min(1, (r.w + pad * 2) / vw),
       h: Math.min(1, (r.h + pad * 2) / vh),
     } : null;
+    // Drop the automatic snapshot of a new tab once you click in it.
+    const g = await WM.getGuide(rec.guideId);
+    const last = g && g.steps[g.steps.length - 1];
+    if (last && last.kind === 'newtab' && last.tabId === sender.tab.id) {
+      g.steps.pop();
+      await WM.saveGuide(g);
+    }
     await addStep(rec.guideId, {
       id: WM.uid(),
       text: msg.text,
@@ -289,8 +296,35 @@ chrome.tabs.onActivated.addListener(({ tabId }) => locked(async () => {
   const tab = await chrome.tabs.get(tabId).catch(() => null);
   if (tab) await ask(tab, rec);
 }));
+async function autoTabsOn() {
+  return chrome.permissions.contains({ origins: ['<all_urls>'] }).catch(() => false);
+}
+
+// With "Record new tabs automatically" on, a new tab joins the recording
+// right away and its first screen is captured as a step. If the next thing
+// you do is click in that tab, that snapshot is dropped silently (the click's
+// own step shows the same page).
+async function autoAdd(tab, rec) {
+  if (!/^https?:/.test(tab.url || '')) return false; // blank/new-tab pages: wait for a site
+  try { await injectInto(tab.id); } catch { return false; }
+  rec.tabIds.push(tab.id);
+  rec.newTabs[tab.id].asked = true;
+  await chrome.storage.local.set({ recording: rec });
+  await tabBadge(tab.id, 'rec');
+  const guideId = rec.guideId;
+  await enqueue(async () => {
+    const image = await capture(tab.windowId);
+    await addStep(guideId, {
+      id: WM.uid(), text: `A new tab opens: ${tab.title || hostOf(tab.url)}`, url: tab.url, pageTitle: tab.title,
+      image, hl: null, blurs: [], kind: 'newtab', tabId: tab.id,
+    });
+  });
+  return true;
+}
+
 async function ask(tab, rec) {
   if (rec.tabIds.includes(tab.id)) return;
+  if (await autoTabsOn()) { await autoAdd(tab, rec); return; }
   const armed = await getArmed();
   if (armed && armed.tabId === tab.id) return; // already said Yes: the + is waiting for a click
   rec.newTabs[tab.id].asked = true;

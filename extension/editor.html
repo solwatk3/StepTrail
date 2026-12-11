@@ -68,7 +68,7 @@
     <!-- ---------- How to tab ---------- -->
     <section class="tab" id="tab-help">
       <div class="takeaways">
-        <div class="take"><small>Step 1</small><b>Record</b><span>Click <b>New recording</b>, type the website, then click the StepTrail icon once when it shows <b>GO</b>. (Or open any site yourself, click the icon and press <b>Start recording</b>.) Click through the task as normal; every click becomes a step and typing is never saved. Switching to another tab pauses recording. If the task opens a new tab, StepTrail asks whether to keep recording there: choose <b>Yes</b>, then click the icon once when it shows a green <b>+</b>. If you move to another website and the icon shows <b>!</b>, click it once to keep going. Click the icon and <b>Stop and edit</b> when done.</span></div>
+        <div class="take"><small>Step 1</small><b>Record</b><span>Click <b>New recording</b>, type the website, then click the StepTrail icon once when it shows <b>GO</b>. (Or open any site yourself, click the icon and press <b>Start recording</b>.) Click through the task as normal; every click becomes a step and typing is never saved. Switching to another tab pauses recording. If the task opens a new tab, StepTrail asks whether to keep recording there: choose <b>Yes</b>, then click the icon once when it shows a green <b>+</b> (or turn on <b>Record new tabs automatically</b> in the Privacy tab to skip that). If you move to another website and the icon shows <b>!</b>, click it once to keep going. Click the icon and <b>Stop and edit</b> when done.</span></div>
         <div class="take"><small>Step 2</small><b>Clean up</b><span>Reword steps, drop extra clicks, and drag <b>Blur area</b> over names, account numbers or anything private before sending to people outside the office.</span></div>
         <div class="take"><small>Step 3</small><b>Send</b><span><b>Download HTML</b> to attach to an email, or <b>Save as PDF</b> and share it from Google Drive or OneDrive as a link.</span></div>
       </div>
@@ -94,14 +94,15 @@
         </div>
       </div>
       <div class="takeaways">
-        <div class="take"><small>Only while recording</small><b>Only the tab you choose, only while recording</b><span>StepTrail has no access to any website on its own. Clicking its icon lets it see <i>just that tab</i>, and your browser takes that away when you leave the site or close the tab. Other tabs are never recorded: switching tabs pauses the recording until you come back. It never asks to read all your websites.</span></div>
+        <div class="take"><small>Only while recording</small><b>Only the tab you choose, only while recording</b><span>StepTrail has no access to any website on its own. Clicking its icon lets it see <i>just that tab</i>, and your browser takes that away when you leave the site or close the tab. Other tabs are never recorded: switching tabs pauses the recording until you come back. It only asks for access to all your websites if you turn on <b>Record new tabs automatically</b> below.</span></div>
         <div class="take"><small>Never your typing</small><b>Clicks only, not keystrokes</b><span>A step records where you clicked and a screenshot of the page. What you type into a form is never read or saved; steps just say which field to fill in.</span></div>
         <div class="take"><small>Blur means gone</small><b>Hidden info is erased, not covered</b><span>When you export, blurred areas are scrambled in the file you send <i>and</i> in the copy kept here. The original pixels are overwritten, so the hidden text can't be recovered from either.</span></div>
       </div>
       <div class="card" style="margin-top:24px">
         <h2>Your settings</h2>
         <div class="body">
-          <label class="toggle-row"><input type="checkbox" id="set-delete-after"> <span><b>Delete a guide from this browser after I export it</b><br><span class="sub">Good for guides with sensitive pages. The exported file becomes the only copy.</span></span></label>
+          <label class="toggle-row"><input type="checkbox" id="set-auto-tabs"> <span><b>Record new tabs automatically</b> <span class="opt-tag">Optional</span><br><span class="sub">When a recording opens a new tab, StepTrail captures it and keeps recording there with no extra click. To do that your browser makes you give StepTrail access to all websites, and it shows its "read and change all your data" warning when you turn this on. StepTrail still only looks at a page while you're recording, and it still never reads what you type or sends anything anywhere. Turn it off to take that access back.</span></span></label>
+          <label class="toggle-row" style="margin-top:14px"><input type="checkbox" id="set-delete-after"> <span><b>Delete a guide from this browser after I export it</b><br><span class="sub">Good for guides with sensitive pages. The exported file becomes the only copy.</span></span></label>
         </div>
       </div>
       <div class="card">

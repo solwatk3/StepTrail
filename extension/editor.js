@@ -69,6 +69,24 @@ $('set-delete-after').onchange = async (e) => {
 };
 getSettings().then((s) => { $('set-delete-after').checked = !!s.deleteAfterExport; });
 
+// Optional: access to all websites, so new tabs can be recorded without a click.
+const ALL = { origins: ['<all_urls>'] };
+async function showAutoTabs() { $('set-auto-tabs').checked = await chrome.permissions.contains(ALL); }
+$('set-auto-tabs').onchange = async (e) => {
+  if (e.target.checked) {
+    let ok = false;
+    try { ok = await chrome.permissions.request(ALL); } catch { ok = false; }
+    showMsg(ok ? 'New tabs will now be recorded automatically while you record.' : 'Not turned on: the browser\u2019s access request was declined.', ok ? 'ok' : 'info');
+  } else {
+    await chrome.permissions.remove(ALL);
+    showMsg('Turned off. StepTrail no longer has access to all websites; new tabs will ask first again.', 'info');
+  }
+  showAutoTabs();
+};
+chrome.permissions.onAdded.addListener(showAutoTabs);
+chrome.permissions.onRemoved.addListener(showAutoTabs);
+showAutoTabs();
+
 // Before any export, blurs are written into the saved screenshots for good.
 async function lockBeforeExport(g) {
   if (await lockBlurs(g)) {
