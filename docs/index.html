@@ -32,6 +32,10 @@
   ol li { margin:6px 0; }
   code { background:#F1EEE8; border-radius:4px; padding:1px 5px; font-size:14px; }
   .shot { width:100%; border:1px solid var(--line); border-radius:12px; margin-top:8px; }
+  .faq details { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin:0 0 10px; }
+  .faq summary { cursor:pointer; font-weight:600; }
+  .faq details[open] summary { margin-bottom:6px; color:#8a6d0f; }
+  .faq p { margin:0; color:#333; }
   footer.wrap { color:var(--muted); font-size:13px; padding-top:20px; padding-bottom:40px; border-top:1px solid var(--line); }
   a { color:#8a6d0f; }
   @media (max-width:560px) { h1 { font-size:30px; } .btn.alt { margin:10px 0 0; } }
@@ -74,7 +78,18 @@
   <img class="shot" src="dashboard.png" alt="The StepTrail dashboard">
 
   <h2>Updating</h2>
-  <p>Download the zip again from this page, replace the files in your <code>Documents/StepTrail</code> folder, then click the reload arrow on StepTrail's card in the extensions page. Your saved guides stay put.</p>
+  <p>Download the zip again from this page, replace the files in your <code>Documents/StepTrail</code> folder, then click the reload arrow on StepTrail's card in the extensions page. Your saved guides stay put. <b>Keep the StepTrail folder where it is:</b> the browser runs StepTrail from it.</p>
+
+  <h2>Questions and answers</h2>
+  <div class="faq">
+    <details><summary>Is StepTrail safe to use with private information?</summary><p>Yes. It runs only on your computer, has no account or server, and never sends anything over the internet. It only sees a tab after you click its icon, never records what you type, and blurred areas are permanently erased from the guides you export.</p></details>
+    <details><summary>I moved or renamed the StepTrail folder and now it doesn't work.</summary><p>The browser runs StepTrail from that folder, so it can't find it after a move. Open <code>edge://extensions</code> or <code>chrome://extensions</code>, click <b>Load unpacked</b> and choose the folder in its new place. Your guides should still be there because StepTrail keeps the same ID. To be safe, click <b>Back up all</b> in the dashboard first, and don't click <b>Remove</b> on the old StepTrail card, since that deletes its guides.</p></details>
+    <details><summary>Where are my guides saved?</summary><p>Only in the browser you made them in, on that computer. Use <b>Back up all</b> to save them to a file you can load on another computer, or export guides as HTML or PDF to keep or share.</p></details>
+    <details><summary>Why does the browser show a "developer mode" message?</summary><p>StepTrail is installed straight from its folder rather than from a store, so the browser sometimes reminds you about it. Close the message with the × or choose <b>Keep</b>. Don't choose <b>Turn off</b>, or StepTrail stops working until you switch it back on.</p></details>
+    <details><summary>Why do I have to click the icon on a new tab?</summary><p>Your browser only lets StepTrail see a tab after you click its icon there. That's what keeps StepTrail from needing access to all your websites. If you'd rather skip that click, turn on <b>Record new tabs automatically</b> in the dashboard's Privacy tab (the browser shows an access warning once).</p></details>
+    <details><summary>How do I get updates?</summary><p>Download the zip again from this page, replace the files in your StepTrail folder, click the reload arrow on StepTrail's card in the extensions page, then refresh any sites you had open.</p></details>
+    <details><summary>Does it work in Safari?</summary><p>No. StepTrail works in Microsoft Edge and Google Chrome, on Mac and Windows.</p></details>
+  </div>
 </main>
 
 <footer class="wrap">StepTrail is free and open source. <a href="https://github.com/solwatk3/StepTrail">View the code on GitHub</a>.</footer>

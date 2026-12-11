@@ -17,6 +17,9 @@ Works in Chrome and Microsoft Edge. Nothing is uploaded anywhere: guides stay in
 4. Click **Load unpacked** and choose the unzipped folder.
 5. Pin the extension to the toolbar (puzzle-piece icon, then the pin).
 
+## If you move the folder
+The browser runs StepTrail from the folder you loaded. If it's moved, renamed or deleted, StepTrail stops working: open `edge://extensions` or `chrome://extensions`, click **Load unpacked** and pick the new location. Guides should survive because the extension ID is fixed, but click **Back up all** first and don't click **Remove** on the old card (that deletes its guides).
+
 ## Privacy
 - No server, no account, no tracking. The extension makes no internet requests; guides stay in the browser until you export them.
 - **No website permissions.** Installing it and recording show no "read and change all your data" warning or prompt. Clicking the icon lets it see only that tab; the browser removes that access when you leave the site or close the tab. If a task moves to another website, the icon shows **!** and one click on it picks the new site up. Other tabs are paused: only tabs showing **REC** are recorded, and a new tab joins only if you say so: when the task opens a new tab, StepTrail asks **Keep recording on this tab?**; after **Yes**, one click on the icon (green **+**) adds it. **Record this tab too** in the pop-up does the same for any tab.
