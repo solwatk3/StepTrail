@@ -47,7 +47,7 @@
           <button id="shots-guide" class="small" title="Or copy a screen capture and press Cmd/Ctrl+V on this tab">New guide from screenshots</button>
           <input type="file" id="shots-guide-file" accept="image/*" multiple hidden>
           <button id="combine-btn" class="small">Combine guides</button>
-          <button id="backup-btn" class="small">Back up all</button>
+          <button id="backup-btn" class="small" title="Save every guide as a PDF in Downloads/StepTrail, one folder per trail">Back up all</button>
           <button id="load-btn" class="small">Load guides</button>
           <input type="file" id="load-file" accept=".steptrail,.json,application/json" hidden>
           <input type="text" id="search" placeholder="Search guides" aria-label="Search guides">
@@ -116,7 +116,7 @@
         <div class="help-item"><h3>Move and undo</h3><p>Drag the <b>⋮⋮</b> handle or use the arrows to move steps; the step you move stays on screen. Click a step in the <b>Steps</b> list on the left to jump to it. <b>Undo</b> (or Cmd/Ctrl+Z) reverses the last change.</p></div>
         <div class="help-item"><h3>Trails (folders)</h3><p>Click <b>+ New trail</b>, name it, and optionally list websites so new guides from them file themselves. Drag a guide onto a trail to move it. Turn on <b>Save downloaded guides into folders</b> (Privacy tab) and HTML files land in Downloads/StepTrail/&lt;trail name&gt;.</p></div>
         <div class="help-item"><h3>Combine guides</h3><p>On the Guides tab, tick guides in the order you want and click <b>Combine guides</b> to make one new guide. The originals stay as they are.</p></div>
-        <div class="help-item"><h3>Back up and share</h3><p><b>Back up all</b> saves every guide to one file, and <b>Load guides</b> brings them back on any computer. <b>Save editable copy</b> (in the editor) makes a file of one guide for a teammate to load and edit.</p></div>
+        <div class="help-item"><h3>Back up and share</h3><p><b>Back up all</b> saves every guide as a PDF in Downloads/StepTrail, in a folder for each trail, plus a restore file in the Backups folder that <b>Load guides</b> can bring back. <b>Save editable copy</b> (in the editor) makes a file of one guide for a teammate to load and edit.</p></div>
         <div class="help-item"><h3>Keep the folder where it is</h3><p>The browser runs StepTrail from its folder. If it moves, click <b>Load unpacked</b> on the extensions page and pick the new spot (back up first, and don't click Remove).</p></div>
       </div>
 
@@ -245,6 +245,7 @@
 
   <script src="storage.js"></script>
   <script src="render.js"></script>
+  <script src="pdf.js"></script>
   <script src="editor.js"></script>
 </body>
 </html>

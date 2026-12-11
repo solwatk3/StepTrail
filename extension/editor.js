@@ -111,12 +111,14 @@ async function trailFolder(trailId) {
   return folderName(t ? t.name : 'Unfiled');
 }
 // Returns where the file went, for the message shown afterwards.
-async function saveFile(blob, folder, fileName) {
+// opts.replace: overwrite a file with the same name (used by Back up all, so
+// the folders always hold the latest copy) and never ask where to save.
+async function saveFile(blob, folder, fileName, opts = {}) {
   const url = URL.createObjectURL(blob);
   setTimeout(() => URL.revokeObjectURL(url), 60000);
   if (await canSortDownloads()) {
     try {
-      await chrome.downloads.download({ url, filename: `StepTrail/${folder}/${fileName}`, conflictAction: 'uniquify' });
+      await chrome.downloads.download({ url, filename: `StepTrail/${folder}/${fileName}`, conflictAction: opts.replace ? 'overwrite' : 'uniquify', ...(opts.replace ? { saveAs: false } : {}) });
       return `Downloads/StepTrail/${folder}`;
     } catch (err) { console.warn('[StepTrail] folder download failed', err); }
   }
@@ -1023,13 +1025,49 @@ async function downloadGuides(guides, name, folder = 'Backups') {
   const data = { app: 'StepTrail', format: 1, savedAt: new Date().toISOString(), trails: allTrails.filter((t) => used.has(t.id)), guides };
   return saveFile(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'Backups', name + '.steptrail');
 }
+// Back up all (0.18.2): saves every guide as a PDF into Downloads/StepTrail/,
+// in a folder named after its trail (Unfiled for the rest). Running it again
+// replaces the old PDFs with fresh ones.
 $('backup-btn').onclick = async () => {
+  const btn = $('backup-btn');
+  // Folders need the "manage downloads" permission. Ask right away, while the
+  // click still counts, then turn on the matching Privacy setting.
+  let ok = await canSortDownloads();
+  if (!ok) {
+    try { ok = await chrome.permissions.request(DL); } catch { ok = false; }
+    showSortDownloads();
+  }
+  if (!ok) { showMsg('To save PDFs into trail folders, StepTrail needs your OK to manage downloads. Click Back up all again and choose Allow.', 'info'); return; }
   const index = await WM.getIndex();
   if (!index.length) { showMsg('There are no guides to back up yet.', 'info'); return; }
-  const guides = [];
-  for (const g of index) { const full = await WM.getGuide(g.id); if (full) guides.push(full); }
-  await downloadGuides(guides, `StepTrail backup ${new Date().toISOString().slice(0, 10)}`);
-  showMsg(`Saved a backup of ${guides.length} guide${guides.length === 1 ? '' : 's'}. Keep the file somewhere safe: it contains every screenshot. Use Load guides to bring them back on any computer.`);
+  await flushSave();
+  const label = btn.textContent;
+  btn.disabled = true;
+  let done = 0;
+  try {
+    for (const entry of index) {
+      btn.textContent = `Backing up ${done + 1} of ${index.length}\u2026`;
+      const g = await WM.getGuide(entry.id);
+      if (!g) continue;
+      if (await lockBlurs(g)) await WM.saveGuide(g); // blurs are permanent in exports
+      const pdf = await buildGuidePdf(g, await bakeAll(g));
+      await saveFile(pdf, await trailFolder(g.trailId), safeFileName(g.title) + '.pdf', { replace: true });
+      done++;
+    }
+    // One restore file in StepTrail/Backups (replaced each time) so Load guides
+    // can bring every guide back after a reinstall. PDFs can't be loaded back.
+    const all = [];
+    for (const entry of index) { const g = await WM.getGuide(entry.id); if (g) all.push(g); }
+    const used = new Set(all.map((g) => g.trailId).filter(Boolean));
+    const data = { app: 'StepTrail', format: 1, savedAt: new Date().toISOString(), trails: (await WM.getTrails()).filter((t) => used.has(t.id)), guides: all };
+    await saveFile(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'Backups', 'StepTrail restore file.steptrail', { replace: true });
+    if (guide) { guide = await WM.getGuide(guide.id) || guide; renderSteps(); }
+    showMsg(`Backed up ${done} guide${done === 1 ? '' : 's'} as PDFs in Downloads/StepTrail/, one folder per trail. The Backups folder holds a restore file for Load guides.`);
+  } catch (err) {
+    showMsg(`Backup stopped after ${done} guide${done === 1 ? '' : 's'}: ${err.message}`, 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = label;
+  }
 };
 $('save-copy').onclick = async () => {
   await flushSave();
