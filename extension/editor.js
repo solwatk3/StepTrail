@@ -201,6 +201,7 @@ async function renderGuides() {
   // A guide whose trail was deleted counts as Unfiled.
   const trailOf = (g) => (g.trailId && trailById[g.trailId] ? g.trailId : '');
   if (currentTrail && currentTrail !== 'unfiled' && !trailById[currentTrail]) currentTrail = null;
+  if (currentTrail === 'unfiled' && !index.some((g) => !trailOf(g))) currentTrail = null;
   renderTrails(index, trails, trailOf);
 
   const q = $('search').value.trim().toLowerCase();
@@ -236,8 +237,13 @@ async function renderGuides() {
         button('PDF', stop(async () => exportPdf(await WM.getGuide(g.id))), 'small'),
         button('Delete', stop(async () => { if (await removeGuide(g.id, g.title)) renderGuides(); }), 'small danger'),
       ));
-    tr.addEventListener('dragstart', (e) => { e.dataTransfer.setData('application/x-steptrail-guide', g.id); e.dataTransfer.effectAllowed = 'move'; document.body.classList.add('dragging-guide'); });
-    tr.addEventListener('dragend', () => document.body.classList.remove('dragging-guide'));
+    tr.addEventListener('dragstart', (e) => { e.dataTransfer.setData('application/x-steptrail-guide', g.id); e.dataTransfer.effectAllowed = 'move'; document.body.classList.add('dragging-guide');
+      if (!$('trails').querySelector('[data-id="unfiled"]') && makeUnfiledCard) $('trails').append(makeUnfiledCard());
+    });
+    tr.addEventListener('dragend', () => {
+      document.body.classList.remove('dragging-guide');
+      setTimeout(() => $('trails').querySelectorAll('.trail.temp').forEach((x) => x.remove()), 300);
+    });
     return tr;
   }));
 }
@@ -246,6 +252,7 @@ $('search').oninput = renderGuides;
 // ---------- Trails (folders) ----------
 const TRAIL_COLORS = ['#C9A227', '#C2577A', '#1E7B45', '#3B5B7A', '#8A5A00', '#111111'];
 let currentTrail = null; // null = all guides, 'unfiled', or a trail id
+let makeUnfiledCard = null;
 
 function renderTrails(index, trails, trailOf) {
   const count = (id) => index.filter((g) => (id === 'unfiled' ? !trailOf(g) : trailOf(g) === id)).length;
@@ -255,6 +262,7 @@ function renderTrails(index, trails, trailOf) {
       el('div', { className: 'trail-body' },
         el('div', { className: 'trail-name', textContent: name }),
         el('div', { className: 'trail-sub', textContent: `${n} guide${n === 1 ? '' : 's'}${sub ? ' · ' + sub : ''}` })));
+    c.setAttribute('data-id', id || 'all');
     c.onclick = () => { currentTrail = id; renderGuides(); };
     if (editable) c.append(button('Edit', (e) => { e.stopPropagation(); openTrailDialog(trails.find((t) => t.id === id)); }, 'small trail-edit'));
     // Drop a guide row here to move it into this trail.
@@ -274,7 +282,10 @@ function renderTrails(index, trails, trailOf) {
   $('trails').replaceChildren(
     card(null, 'All guides', index.length, '#111111', '', false),
     ...trails.map((t) => card(t.id, t.name, count(t.id), t.color || '#C9A227', (t.sites || []).length ? 'auto: ' + t.sites.join(', ') : '', true)),
-    card('unfiled', 'Unfiled', count('unfiled'), '#BDBDBD', '', false));
+    // Unfiled only shows when it has guides in it (or while it's open).
+    ...(count('unfiled') || currentTrail === 'unfiled' ? [card('unfiled', 'Unfiled', count('unfiled'), '#BDBDBD', '', false)] : []));
+  // While a guide is being dragged, a hidden Unfiled card appears so it can be dropped there.
+  makeUnfiledCard = () => { const c = card('unfiled', 'Unfiled', 0, '#BDBDBD', '', false); c.classList.add('temp'); return c; };
 }
 
 let editingTrail = null;
