@@ -389,14 +389,38 @@ async function openGuide(id) {
 }
 
 function renderSteps() {
+  // Remember each screenshot's size before redrawing, so the new cards are
+  // the right height straight away and the page doesn't jump while they load.
+  const sizes = new Map();
+  $('steps').querySelectorAll(':scope > li.step').forEach((li) => {
+    const c = li.querySelector('.shot canvas');
+    if (c && li.dataset.id) sizes.set(li.dataset.id, [c.width, c.height]);
+  });
   $('steps').replaceChildren(...guide.steps.map((s, i) => stepCard(s, i)),
     el('li', { className: 'add-end' }, button('+ Add a note step at the end', () => addNote(guide.steps.length), 'small')));
+  $('steps').querySelectorAll(':scope > li.step').forEach((li) => {
+    const c = li.querySelector('.shot canvas');
+    const wh = sizes.get(li.dataset.id);
+    if (c && wh) { c.width = wh[0]; c.height = wh[1]; }
+  });
   $('undo').disabled = !undoStack.length;
+  renderNav();
 }
 
 // ---------- Undo ----------
 // Snapshots of the step list taken before each change (text typing has the
 // browser's own undo). Screenshots are shared, not copied, so this is cheap.
+// Set by "Apply to all steps" so the clicked button can show a check after redrawing.
+let hlAppliedFlash = null;
+
+// Folded highlight controls: a class on <body> hides them on every step.
+// The choice is remembered in this browser between visits.
+document.body.classList.toggle('hl-collapsed', localStorage.getItem('hlCollapsed') === '1');
+// Fold or unfold the highlight controls on all steps and remember the choice.
+function toggleHlControls() {
+  const folded = document.body.classList.toggle('hl-collapsed');
+  localStorage.setItem('hlCollapsed', folded ? '1' : '0');
+}
 let undoStack = [];
 function snapshot() {
   return guide.steps.map((s) => ({ ...s, blurs: [...(s.blurs || [])], hl: s.hl ? { ...s.hl } : null, tip: s.tip ? { ...s.tip } : undefined, zoomBox: s.zoomBox ? { ...s.zoomBox } : undefined }));
@@ -431,6 +455,177 @@ function addNote(at) {
   if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
 }
 
+// ---------- Paste or add screen captures (0.18) ----------
+// Cmd/Ctrl+V with a screen capture on the clipboard adds it as a new step in
+// the open guide, or starts a new guide when you're on the Guides tab.
+// The "Add screenshot" buttons do the same with image files from the computer.
+
+// Turns an image file (or clipboard image) into a step. The picture is saved
+// as a JPEG like recorded screenshots, and very large ones are scaled down.
+async function imageToStep(blob) {
+  const bmp = await createImageBitmap(blob);
+  const scale = Math.min(1, 2560 / bmp.width); // keep files a sensible size
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * scale);
+  c.height = Math.round(bmp.height * scale);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#FFFFFF'; // transparent parts of a PNG become white, not black
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close();
+  return { id: WM.uid(), kind: 'pasted', text: '', image: c.toDataURL('image/jpeg', 0.9), hl: null, blurs: [] };
+}
+
+// Pulls the image files out of a paste or a file picker; skips anything else.
+function imageFiles(list) {
+  return [...(list || [])].filter((f) => f && f.type && f.type.startsWith('image/'));
+}
+
+// Adds images to the open guide as new steps, starting at position "at".
+async function addImageSteps(files, at) {
+  const steps = [];
+  for (const f of files) {
+    try { steps.push(await imageToStep(f)); } catch { /* not a readable image: skip it */ }
+  }
+  if (!steps.length) { showMsg('That picture could not be read. Try copying it again.', 'info'); return; }
+  pushUndo();
+  guide.steps.splice(at, 0, ...steps);
+  scheduleSave();
+  renderSteps();
+  // Scroll to the first new step and put the cursor in its text box.
+  const li = $('steps').children[at];
+  if (li) {
+    li.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const ta = li.querySelector('textarea');
+    if (ta) ta.focus({ preventScroll: true });
+  }
+  showMsg((steps.length === 1 ? 'Screenshot added as step ' + (at + 1) : steps.length + ' screenshots added') + '. Type what to do, then drag on the picture to add a highlight or blur.', 'ok');
+}
+
+// Starts a new guide from images (Guides tab). It goes into the trail you're
+// looking at, if any, then opens in the editor.
+async function guideFromImages(files) {
+  const steps = [];
+  for (const f of files) {
+    try { steps.push(await imageToStep(f)); } catch { /* skip unreadable images */ }
+  }
+  if (!steps.length) { showMsg('That picture could not be read. Try copying it again.', 'info'); return; }
+  const trailId = currentTrail && currentTrail !== 'unfiled' ? currentTrail : null;
+  const g = await WM.newGuide('Untitled guide', trailId);
+  g.steps = steps;
+  await WM.saveGuide(g);
+  location.hash = g.id; // opens it in the editor
+  showMsg('New guide started from your screenshot. Give it a name, then type what to do on each step.', 'ok');
+}
+
+// Cmd/Ctrl+V anywhere on the Editor or Guides tab. Text pastes are left alone.
+document.addEventListener('paste', (e) => {
+  const files = imageFiles([...(e.clipboardData ? e.clipboardData.items : [])].filter((it) => it.kind === 'file').map((it) => it.getAsFile()));
+  if (!files.length) return;
+  if (document.querySelector('dialog[open]')) return;
+  if (guide && $('tab-editor').classList.contains('on')) {
+    e.preventDefault();
+    // Pasting while working on a step puts the picture right after that step.
+    const li = e.target.closest && e.target.closest('#steps > li.step');
+    const at = li ? [...$('steps').children].indexOf(li) + 1 : guide.steps.length;
+    addImageSteps(files, at);
+  } else if ($('tab-guides').classList.contains('on')) {
+    e.preventDefault();
+    guideFromImages(files);
+  }
+});
+
+// "Add screenshot" button in the editor: pick image files, added at the end.
+$('add-shot').onclick = () => $('add-shot-file').click();
+$('add-shot-file').onchange = (e) => {
+  const files = imageFiles(e.target.files);
+  e.target.value = ''; // so the same file can be picked again later
+  if (files.length && guide) addImageSteps(files, guide.steps.length);
+};
+// "New guide from screenshots" button on the Guides tab.
+$('shots-guide').onclick = () => $('shots-guide-file').click();
+$('shots-guide-file').onchange = (e) => {
+  const files = imageFiles(e.target.files);
+  e.target.value = '';
+  if (files.length) guideFromImages(files);
+};
+
+// ---------- Step list beside the editor (0.18.1) ----------
+// A small clickable list of every step (number, thumbnail, first words).
+// Click one to jump to it. The step on screen is marked as you scroll.
+// It can be folded away; the choice is remembered in this browser.
+document.body.classList.toggle('nav-collapsed', localStorage.getItem('navCollapsed') === '1');
+$('nav-toggle').onclick = () => {
+  const folded = document.body.classList.toggle('nav-collapsed');
+  localStorage.setItem('navCollapsed', folded ? '1' : '0');
+};
+
+// Short label for a step in the list: its text, or a stand-in when empty.
+function navLabel(step) {
+  const t = (step.text || '').replace(/\*\*/g, '').trim();
+  return t || (step.kind === 'note' ? 'Note' : 'No text yet');
+}
+
+// Builds the list from guide.steps. Called from renderSteps().
+function renderNav() {
+  $('nav-count').textContent = guide.steps.length;
+  $('nav-list').replaceChildren(...guide.steps.map((s, i) => {
+    const thumb = s.image ? el('img', { src: s.image, alt: '' }) : el('span', { className: 'nav-note', textContent: 'Aa' });
+    const item = el('button', { type: 'button', className: 'nav-item', title: 'Go to step ' + (i + 1) },
+      el('span', { className: 'nav-num', textContent: i + 1 }), thumb, el('span', { className: 'nav-text', textContent: navLabel(s) }));
+    item.onclick = () => goToStep(i);
+    return el('li', {}, item);
+  }));
+  watchCurrentStep();
+}
+
+// Keeps one list label in step with its text box while typing.
+function updateNavText(i) {
+  const item = $('nav-list').children[i];
+  if (item) item.querySelector('.nav-text').textContent = navLabel(guide.steps[i]);
+}
+
+// Scrolls a step card to the top of the screen and flashes it.
+function goToStep(i) {
+  const li = $('steps').children[i];
+  if (!li) return;
+  li.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  flashStep(li);
+}
+
+// Brief gold outline so you can see which card just moved or was picked.
+function flashStep(li) {
+  li.classList.remove('flash');
+  void li.offsetWidth; // restart the animation if it is already running
+  li.classList.add('flash');
+}
+
+// Marks the list item for the step on screen (the last card whose top has
+// passed 40% of the window), and keeps that item visible in a long list.
+function watchCurrentStep() {
+  if (!guide || !$('tab-editor').classList.contains('on')) return;
+  const cards = [...$('steps').querySelectorAll(':scope > li.step')];
+  let cur = 0;
+  cards.forEach((c, i) => { if (c.getBoundingClientRect().top < window.innerHeight * 0.4) cur = i; });
+  const list = $('nav-list');
+  [...list.children].forEach((li, i) => {
+    const on = i === cur;
+    li.firstChild.classList.toggle('on', on);
+    if (!on) return;
+    // Scroll only the list (not the page) so the marked item shows.
+    const top = li.offsetTop - list.offsetTop, bottom = top + li.offsetHeight;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+  });
+}
+// Check at most once per frame while the page scrolls.
+let navTick = false;
+window.addEventListener('scroll', () => {
+  if (navTick) return;
+  navTick = true;
+  requestAnimationFrame(() => { navTick = false; watchCurrentStep(); });
+}, { passive: true });
+
 // ---------- Drag and drop ----------
 let dragFrom = null;
 function moveTo(from, to) {
@@ -440,10 +635,12 @@ function moveTo(from, to) {
   guide.steps.splice(to > from ? to - 1 : to, 0, st);
   scheduleSave();
   renderSteps();
+  flashStep($('steps').children[to > from ? to - 1 : to]); // show where it landed
 }
 
 function stepCard(step, i) {
   const li = el('li', { className: 'step' + (step.kind === 'note' ? ' note' : '') });
+  li.dataset.id = step.id; // lets renderSteps() keep screenshot sizes between redraws
   const handle = el('span', { className: 'drag', title: 'Drag to move this step', textContent: '⋮⋮', draggable: true });
   handle.addEventListener('dragstart', (e) => {
     dragFrom = i; li.classList.add('dragging');
@@ -469,8 +666,8 @@ function stepCard(step, i) {
     moveTo(from, to);
   });
 
-  const ta = el('textarea', { className: 'step-text', rows: 1, value: step.text });
-  ta.oninput = () => { step.text = ta.value; scheduleSave(); };
+  const ta = el('textarea', { className: 'step-text', rows: 1, value: step.text, placeholder: 'Type what to do in this step' });
+  ta.oninput = () => { step.text = ta.value; scheduleSave(); updateNavText(i); };
   li.append(el('div', { className: 'step-head' }, handle, ta));
   if (step.url && step.kind !== 'note') li.append(el('div', { className: 'url', textContent: step.url }));
 
@@ -493,7 +690,7 @@ function stepCard(step, i) {
 
   let mode = null; // 'blur' | 'highlight' | 'zoom' | null
   const blurBtn = button('Blur area', () => setMode(mode === 'blur' ? null : 'blur'), 'small');
-  const hlBtn = button('Redraw highlight', () => setMode(mode === 'highlight' ? null : 'highlight'), 'small');
+  const hlBtn = button(step.hl ? 'Redraw highlight' : 'Add highlight', () => setMode(mode === 'highlight' ? null : 'highlight'), 'small');
   const zoomBtn = button(step.zoom ? 'Zoomed in ✓' : 'Zoom in', () => {
     pushUndo();
     if (step.zoom) { step.zoom = false; delete step.zoomBox; setMode(null); }
@@ -538,14 +735,14 @@ function stepCard(step, i) {
     const st = step.hlStyle || {};
     const color = el('input', { type: 'color', value: st.color || '#C9A227', title: 'Highlight color', className: 'hl-color' });
     const width = el('select', { title: 'Line thickness' },
-      el('option', { value: 'thin', textContent: 'Thin line' }), el('option', { value: 'medium', textContent: 'Medium line' }), el('option', { value: 'thick', textContent: 'Thick line' }));
+      el('option', { value: 'thin', textContent: 'Thin' }), el('option', { value: 'medium', textContent: 'Medium' }), el('option', { value: 'thick', textContent: 'Thick' }));
     width.value = st.width || 'medium';
     const shape = el('select', { title: 'Shape' },
       el('option', { value: 'box', textContent: 'Box' }), el('option', { value: 'oval', textContent: 'Oval' }));
     shape.value = st.shape || 'box';
     // Checkbox: gray out everything outside the box (off by default).
     const dim = el('input', { type: 'checkbox', checked: !!st.dim });
-    const dimLabel = el('label', { className: 'hl-dim', title: 'Darken the rest of the screenshot so the box stands out' }, dim, document.createTextNode(' Gray out background'));
+    const dimLabel = el('label', { className: 'hl-dim', title: 'Darken the rest of the screenshot so the box stands out' }, dim, document.createTextNode('Gray out background'));
     const look = () => ({ color: color.value, width: width.value, shape: shape.value, dim: dim.checked });
     const apply = () => { step.hlStyle = look(); redraw(); scheduleSave(); };
     color.addEventListener('pointerdown', pushUndo, { once: true });
@@ -553,15 +750,38 @@ function stepCard(step, i) {
     width.onchange = () => { pushUndo(); apply(); };
     shape.onchange = () => { pushUndo(); apply(); };
     dim.onchange = () => { pushUndo(); apply(); };
-    const all = button('Use this look on every step', () => {
+    const all = button('Apply to all steps', () => {
       pushUndo();
       const chosen = look();
-      for (const o of guide.steps) if (o.image) o.hlStyle = { ...chosen };
+      let count = 0;
+      for (const o of guide.steps) if (o.image) { o.hlStyle = { ...chosen }; count++; }
+      // Remember which button was clicked so it can show a check after the steps are redrawn.
+      hlAppliedFlash = { step, count };
       scheduleSave(); renderSteps();
-      showMsg('Every step\u2019s highlight now uses this color, thickness, shape and background setting.', 'info');
-    }, 'small');
-    li.append(el('div', { className: 'hl-style' }, el('span', { className: 'sub', textContent: 'Highlight:' }), color, width, shape, dimLabel, all,
-      el('span', { className: 'sub hl-hint', textContent: 'Drag the box to move it, or a white square to resize it.' })));
+      showMsg('Every step’s highlight now uses this look. Press Undo (or Cmd/Ctrl+Z) to go back.', 'info');
+    }, 'small hl-all');
+    all.title = 'Use this color, thickness, shape and background setting on every step';
+    // Just clicked: show "Applied to all N steps" with a check for 2.5 seconds.
+    if (hlAppliedFlash && hlAppliedFlash.step === step) {
+      const n = hlAppliedFlash.count;
+      hlAppliedFlash = null;
+      all.textContent = '✓ Applied to all ' + n + (n === 1 ? ' step' : ' steps');
+      all.classList.add('done');
+      setTimeout(() => { all.textContent = 'Apply to all steps'; all.classList.remove('done'); }, 2500);
+    }
+    // One tidy row: the controls sit in a single bordered group, with the
+    // "apply to all" button beside it. The how-to-drag hint is the row's tooltip.
+    const group = el('div', { className: 'hl-group' }, color, width, shape, dimLabel);
+    // "Highlight" label is a toggle that folds the controls away on every step.
+    // A small dot shows the current color while folded.
+    const dot = el('span', { className: 'hl-dot' });
+    dot.style.background = color.value;
+    color.addEventListener('input', () => { dot.style.background = color.value; });
+    const toggle = el('button', { className: 'hl-label', type: 'button', title: 'Show or hide the highlight controls' },
+      el('span', { className: 'hl-arrow', textContent: '\u25BE' }), document.createTextNode(' Highlight'), dot);
+    toggle.onclick = toggleHlControls;
+    li.append(el('div', { className: 'hl-style', title: 'Drag the box to move it, or a white square to resize it.' },
+      toggle, group, all));
   }
 
   if (step.image) {
@@ -648,10 +868,17 @@ function stepCard(step, i) {
 function move(i, dir) {
   const j = i + dir;
   if (j < 0 || j >= guide.steps.length) return;
+  // Where the card sits on screen now, so it can stay put after the move.
+  const before = $('steps').children[i].getBoundingClientRect().top;
   pushUndo();
   [guide.steps[i], guide.steps[j]] = [guide.steps[j], guide.steps[i]];
   scheduleSave();
   renderSteps();
+  // Scroll so the moved card is in the same spot (its arrows stay under the
+  // mouse for another click) and the neighbor swaps around it.
+  const li = $('steps').children[j];
+  window.scrollBy(0, li.getBoundingClientRect().top - before);
+  flashStep(li);
 }
 
 $('zoom-all').onclick = () => {
