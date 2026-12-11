@@ -37,7 +37,7 @@
     <section class="tab on" id="tab-guides">
       <div class="tiles" id="tiles"></div>
       <div class="trails-head">
-        <h2 class="sec">Trails</h2>
+        <h2 class="sec fold-head" data-fold="trails">Trails</h2>
         <span class="sub">Folders for your guides. Drag a guide onto a trail to move it, or let a trail collect guides from its websites automatically.</span>
         <span class="spacer"></span>
         <button id="new-trail" class="small">+ New trail</button>
@@ -83,7 +83,8 @@
         <button id="undo" class="small" disabled>↶ Undo</button>
       </div>
       <textarea id="g-intro" class="intro" rows="2" placeholder="Optional intro, e.g. who this is for and what to have ready before starting"></textarea>
-      <div class="tip">Drag on a screenshot to <b>blur</b> private info or <b>redraw the highlight</b>. Drag the highlight box to move it, or its white squares to resize it, and pick its color, thickness, shape and whether to gray out the background under the step. Drag the <b>⋮⋮</b> handle to move a step. <b>Zoom in</b> crops the exported picture to the dashed green box. When you export, blurs become permanent in the file <i>and</i> in the copy saved here, so check them first. Wrap words in **double stars** to make them bold.</div>
+      <h2 class="fold-head tip-head" data-fold="editor-tip">Editing tips</h2>
+      <div class="tip" id="editor-tip">Drag on a screenshot to <b>blur</b> private info or <b>redraw the highlight</b>. Drag the highlight box to move it, or its white squares to resize it, and pick its color, thickness, shape and whether to gray out the background under the step. Drag the <b>⋮⋮</b> handle to move a step. <b>Zoom in</b> crops the exported picture to the dashed green box. When you export, blurs become permanent in the file <i>and</i> in the copy saved here, so check them first. Wrap words in **double stars** to make them bold.</div>
       <div class="ed-layout">
         <aside class="step-nav" aria-label="Steps in this guide">
           <div class="nav-head"><b>Steps</b> <span class="count" id="nav-count"></span><span class="spacer"></span>
@@ -109,10 +110,12 @@
         <button type="button" class="small" data-jump="help-share">Sharing and saving</button>
         <button type="button" class="small" data-jump="help-org">Organizing</button>
         <button type="button" class="small" data-jump="help-upkeep">Keeping StepTrail running</button>
+        <span class="spacer"></span>
+        <button type="button" class="small" id="fold-all-help">Collapse all</button>
       </div>
 
-      <h2 class="help-head" id="help-rec">Recording</h2>
-      <div class="help-grid">
+      <h2 class="help-head fold-head" id="help-rec" data-fold="help-rec-body">Recording</h2>
+      <div class="help-grid" id="help-rec-body">
         <div class="help-item"><h3>Start a recording</h3><p>Click <b>New recording</b>, type the website and a name, then click the StepTrail icon when it shows <b>GO</b> (or press <b>Option+Shift+K</b> / <b>Alt+Shift+K</b>). Already on the site? Click the icon and press <b>Start recording</b>.</p></div>
         <div class="help-item"><h3>What gets saved</h3><p>Every click becomes a step with a screenshot and a highlight around what you clicked. Typing is never saved. Click at a normal pace so each page has time to load.</p></div>
         <div class="help-item"><h3>New tabs</h3><p>When the task opens a new tab, StepTrail asks <b>Keep recording on this tab?</b> Choose <b>Yes</b>, then click the icon when it shows a green <b>+</b>. <b>Record new tabs automatically</b> (Privacy tab) skips this.</p></div>
@@ -121,8 +124,8 @@
         <div class="help-item"><h3>Forgot a step?</h3><p>Open the guide and click <b>Record more steps</b>. New steps go to the end, and you can move them anywhere.</p></div>
       </div>
 
-      <h2 class="help-head" id="help-edit">Editing a guide</h2>
-      <div class="help-grid">
+      <h2 class="help-head fold-head" id="help-edit" data-fold="help-edit-body">Editing a guide</h2>
+      <div class="help-grid" id="help-edit-body">
         <div class="help-item"><h3>Write the steps</h3><p>Click a step's text to reword it. Wrap words in <b>**double stars**</b> to make them bold. The box under the guide name holds an optional intro, like who it's for.</p></div>
         <div class="help-item"><h3>Highlight</h3><p>Drag the box to move it, or a white square to resize it. Pick its color, thickness, shape and <b>Gray out background</b>; <b>Apply to all steps</b> copies the look. <b>Add highlight</b> / <b>Redraw highlight</b> draws a new one, and clicking the word <b>Highlight</b> folds the controls away.</p></div>
         <div class="help-item"><h3>Blur private info</h3><p>Click <b>Blur area</b> and drag over anything private. <b>Undo blur</b> removes the last one. Blurs become permanent when you export.</p></div>
@@ -134,8 +137,8 @@
         <div class="help-item"><h3>Undo</h3><p><b>Undo</b> (or Cmd/Ctrl+Z) reverses the last change to the steps, including moves, deletes and copies. Everything saves on its own as you work.</p></div>
       </div>
 
-      <h2 class="help-head" id="help-share">Sharing and saving</h2>
-      <div class="help-grid">
+      <h2 class="help-head fold-head" id="help-share" data-fold="help-share-body">Sharing and saving</h2>
+      <div class="help-grid" id="help-share-body">
         <div class="help-item"><h3>Download HTML</h3><p>One file with every step and screenshot. Attach it to an email; it opens in any browser and loads nothing from the internet.</p></div>
         <div class="help-item"><h3>Save as PDF</h3><p>Opens the guide in a new tab with the print window. Choose <b>Save as PDF</b>, then share it from Google Drive or OneDrive as a link.</p></div>
         <div class="help-item"><h3>Private info check</h3><p>Before every download or PDF, StepTrail asks whether you checked the screenshots for names, ID numbers and other private info. <b>Go back and check</b> cancels.</p></div>
@@ -144,16 +147,16 @@
         <div class="help-item"><h3>Delete a guide</h3><p><b>Delete</b> in the editor or the guides table removes a guide and its screenshots from this browser. The Privacy tab can also delete guides automatically after you export them.</p></div>
       </div>
 
-      <h2 class="help-head" id="help-org">Organizing</h2>
-      <div class="help-grid">
+      <h2 class="help-head fold-head" id="help-org" data-fold="help-org-body">Organizing</h2>
+      <div class="help-grid" id="help-org-body">
         <div class="help-item"><h3>Trails (folders)</h3><p>Click <b>+ New trail</b> and name it. Drag a guide onto a trail to move it, or use the Trail menu in its row. Deleting a trail never deletes its guides.</p></div>
         <div class="help-item"><h3>Automatic filing</h3><p>List websites when you make a trail, and new guides from those sites file themselves there. Turn on <b>Save downloaded guides into folders</b> (Privacy tab) and downloads land in matching folders too.</p></div>
         <div class="help-item"><h3>Find a guide</h3><p>Type in <b>Search guides</b> above the list, or click a trail to see only its guides.</p></div>
         <div class="help-item"><h3>Combine and reuse</h3><p><b>Combine guides</b> (Guides tab) makes one new guide from several, in the order you tick them. <b>Add steps from another guide</b> (editor) copies a guide onto the end. Paste a screenshot on the Guides tab to start a new guide.</p></div>
       </div>
 
-      <h2 class="help-head" id="help-upkeep">Keeping StepTrail running</h2>
-      <div class="help-grid">
+      <h2 class="help-head fold-head" id="help-upkeep" data-fold="help-upkeep-body">Keeping StepTrail running</h2>
+      <div class="help-grid" id="help-upkeep-body">
         <div class="help-item"><h3>Keep the folder where it is</h3><p>The browser runs StepTrail from its folder. If it moves, click <b>Load unpacked</b> on the extensions page and pick the new spot (back up first, and don't click Remove).</p></div>
         <div class="help-item"><h3>Updating</h3><p>Get the new version from the StepTrail download page and follow <b>Already have StepTrail? Update it</b>. Your version number is shown next to the StepTrail name at the top of this page.</p></div>
         <div class="help-item"><h3>After an update</h3><p>Refresh any websites that were already open, or they keep using the old recorder.</p></div>
@@ -190,15 +193,15 @@
         <div class="take"><small>Blur means gone</small><b>Hidden info is erased, not covered</b><span>When you export, blurred areas are scrambled in the file you send <i>and</i> in the copy kept here, so the hidden text can't be recovered from either.</span></div>
       </div>
 
-      <h2 class="help-head">Your settings</h2>
-      <div class="help-grid settings-grid">
+      <h2 class="help-head fold-head" data-fold="priv-settings">Your settings</h2>
+      <div class="help-grid settings-grid" id="priv-settings">
         <label class="help-item toggle-row"><input type="checkbox" id="set-auto-tabs"> <span><strong class="set-title">Record new tabs automatically <span class="opt-tag">Optional</span></strong><span class="set-desc">New tabs opened during a recording join it with no extra click.</span><span class="set-desc set-warn">Your browser shows a "read and change all your data" warning, since this needs all websites. StepTrail still only looks while recording and sends nothing. Turn it off to take the access back.</span></span></label>
         <label class="help-item toggle-row"><input type="checkbox" id="set-sort-downloads"> <span><strong class="set-title">Save downloaded guides into folders</strong><span class="set-desc">HTML files and backups go to <b>Downloads/StepTrail/</b>, in a folder named after each guide's trail. Your browser asks once to let StepTrail manage downloads. (PDFs save where you pick in the print window.)</span></span></label>
         <label class="help-item toggle-row"><input type="checkbox" id="set-delete-after"> <span><strong class="set-title">Delete a guide here after I export it</strong><span class="set-desc">Good for guides with sensitive pages. The exported file becomes the only copy.</span></span></label>
       </div>
 
-      <h2 class="help-head">Good habits when sharing</h2>
-      <div class="help-grid">
+      <h2 class="help-head fold-head" data-fold="priv-habits">Good habits when sharing</h2>
+      <div class="help-grid" id="priv-habits">
         <div class="help-item"><h3>Check every screenshot</h3><p>Look for names, account numbers, addresses and anything in the background of the page, not just the form. StepTrail asks you to confirm this before every download or PDF.</p></div>
         <div class="help-item"><h3>Share with specific people</h3><p>In Google Drive or OneDrive, share sensitive guides with named people rather than "anyone with the link".</p></div>
         <div class="help-item"><h3>Where guides are stored</h3><p>Only in this browser on this computer. Deleting a guide here removes it and its screenshots from the browser.</p></div>

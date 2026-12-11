@@ -278,3 +278,15 @@ body.nav-collapsed .nav-toggle { transform: rotate(180deg); }
 .help-jump { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 22px 0 0; padding: 10px 14px; background: var(--light); border: 1px solid var(--line); border-radius: 12px; }
 .help-jump .sub { font-size: 13px; margin-right: 2px; }
 #tab-help .help-head { scroll-margin-top: 16px; padding-bottom: 6px; border-bottom: 2px solid var(--gold); }
+/* Collapsible sections (0.18.8): click a heading to fold it */
+.fold-head { cursor: pointer; user-select: none; display: flex; align-items: center; gap: 8px; }
+.fold-head::before { content: ""; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin: -3px 4px 0 2px; transition: transform .15s; flex: none; }
+.fold-head.folded::before { transform: rotate(-45deg); margin-top: 0; }
+.fold-head:hover::before { border-color: var(--dark); }
+.fold-head:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 4px; }
+.fold-hidden { display: none !important; }
+.tip-head { font-size: 14px; margin: 14px 0 6px; color: var(--muted); font-weight: 600; }
+.tip-head.folded { margin-bottom: 14px; }
+/* Trails folded (0.18.9): hide the description too; keep + New trail on the heading row */
+.trails-head:has(.fold-head.folded) .sub { display: none; }
+.trails-head:has(.fold-head.folded) { align-items: center; margin-bottom: 18px; }

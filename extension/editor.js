@@ -98,8 +98,43 @@ async function lockBeforeExport(g) {
 // "Jump to" buttons on the How to tab scroll to a topic (the page address is
 // used for opening guides, so plain #links can't be used here).
 document.querySelectorAll('[data-jump]').forEach((b) => {
-  b.onclick = () => $(b.dataset.jump).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  b.onclick = () => { setFold($(b.dataset.jump), false); $(b.dataset.jump).scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 });
+
+// ---------- Collapsible sections (0.18.8) ----------
+// Any heading with data-fold="<id>" folds the element with that id open and
+// closed when clicked. Each choice is remembered in this browser.
+// Opens (folded = false) or closes (folded = true) one section and remembers it.
+function setFold(head, folded) {
+  if (!head || !head.dataset.fold) return;
+  const body = $(head.dataset.fold);
+  head.classList.toggle('folded', folded);
+  head.setAttribute('aria-expanded', String(!folded));
+  if (body) body.classList.toggle('fold-hidden', folded);
+  localStorage.setItem('fold:' + head.dataset.fold, folded ? '1' : '0');
+  updateFoldAllLabel();
+}
+document.querySelectorAll('[data-fold]').forEach((head) => {
+  head.tabIndex = 0;              // reachable with the Tab key
+  head.setAttribute('role', 'button');
+  head.title = 'Click to show or hide this section';
+  setFold(head, localStorage.getItem('fold:' + head.dataset.fold) === '1');
+  head.addEventListener('click', () => setFold(head, !head.classList.contains('folded')));
+  head.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); head.click(); } });
+});
+// "Collapse all" / "Expand all" on the How to tab.
+function updateFoldAllLabel() {
+  const btn = $('fold-all-help');
+  if (!btn) return;
+  const heads = [...document.querySelectorAll('#tab-help [data-fold]')];
+  btn.textContent = heads.length && heads.every((h) => h.classList.contains('folded')) ? 'Expand all' : 'Collapse all';
+}
+$('fold-all-help').onclick = () => {
+  const heads = [...document.querySelectorAll('#tab-help [data-fold]')];
+  const fold = !heads.every((h) => h.classList.contains('folded'));
+  heads.forEach((h) => setFold(h, fold));
+};
+updateFoldAllLabel();
 
 // Version number next to the StepTrail name, so it's easy to tell which copy someone has.
 try { $('app-ver').textContent = 'v' + chrome.runtime.getManifest().version; } catch { /* not running as the extension */ }
