@@ -250,7 +250,8 @@ async function renderGuides() {
 $('search').oninput = renderGuides;
 
 // ---------- Trails (folders) ----------
-const TRAIL_COLORS = ['#C9A227', '#C2577A', '#1E7B45', '#3B5B7A', '#8A5A00', '#111111'];
+// Preset colors (brand gold first), plus any custom color from the picker.
+const TRAIL_COLORS = ['#C9A227', '#E0B84C', '#8A5A00', '#C2577A', '#E79BB4', '#B3261E', '#E07B39', '#1E7B45', '#5FA777', '#2A8C8C', '#3B5B7A', '#5B7FD6', '#7A4FB5', '#6B6B6B', '#111111'];
 let currentTrail = null; // null = all guides, 'unfiled', or a trail id
 let makeUnfiledCard = null;
 
@@ -297,11 +298,33 @@ function openTrailDialog(trail) {
   $('trail-sites').value = trail ? (trail.sites || []).join('\n') : '';
   $('trail-sweep').checked = true;
   trailColor = trail ? trail.color || TRAIL_COLORS[0] : TRAIL_COLORS[0];
-  const drawSwatches = () => $('trail-colors').replaceChildren(...TRAIL_COLORS.map((c) => {
-    const b = el('button', { type: 'button', className: 'swatch' + (c === trailColor ? ' on' : ''), style: `background:${c}`, title: c });
-    b.onclick = () => { trailColor = c; drawSwatches(); };
-    return b;
-  }));
+  const drawSwatches = () => {
+    const presets = TRAIL_COLORS.map((c) => {
+      const b = el('button', { type: 'button', className: 'swatch' + (c.toLowerCase() === trailColor.toLowerCase() ? ' on' : ''), style: `background:${c}`, title: c });
+      b.onclick = () => { trailColor = c; drawSwatches(); };
+      return b;
+    });
+    // Any color: the system color picker, or type a hex code like #4A90E2.
+    const isCustom = !TRAIL_COLORS.some((c) => c.toLowerCase() === trailColor.toLowerCase());
+    const picker = el('input', { type: 'color', value: trailColor, title: 'Pick any color', className: 'swatch-picker' + (isCustom ? ' on' : '') });
+    picker.oninput = () => { trailColor = picker.value; hex.value = picker.value.toUpperCase(); preview(); };
+    picker.onchange = drawSwatches;
+    const hex = el('input', { type: 'text', value: trailColor.toUpperCase(), className: 'hex', maxLength: 7, placeholder: '#4A90E2', 'aria-label': 'Hex color code' });
+    hex.oninput = () => {
+      let v = hex.value.trim(); if (v && v[0] !== '#') v = '#' + v;
+      if (/^#[0-9a-f]{6}$/i.test(v)) { trailColor = v; picker.value = v; preview(); }
+    };
+    hex.onchange = drawSwatches;
+    hex.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); hex.onchange(); } });
+    const sample = el('div', { className: 'trail trail-preview', style: `--tc:${trailColor}` }, el('div', { className: 'trail-icon' }),
+      el('div', { className: 'trail-body' }, el('div', { className: 'trail-name', textContent: $('trail-name').value.trim() || 'Trail preview' }), el('div', { className: 'trail-sub', textContent: 'how it will look' })));
+    function preview() { sample.style.setProperty('--tc', trailColor); }
+    $('trail-name').oninput = () => { sample.querySelector('.trail-name').textContent = $('trail-name').value.trim() || 'Trail preview'; };
+    $('trail-colors').replaceChildren(
+      el('div', { className: 'swatch-grid' }, ...presets),
+      el('div', { className: 'custom-color' }, el('span', { className: 'sub', textContent: 'Custom:' }), picker, hex),
+      sample);
+  };
   drawSwatches();
   // Editing shows a Delete button; deleting a trail keeps its guides (they become Unfiled).
   let del = $('trail-delete');
@@ -737,6 +760,21 @@ $('load-file').onchange = async (e) => {
   showMsg(`Loaded ${n} guide${n === 1 ? '' : 's'}.`);
   renderGuides();
 };
+
+// ---------- Owner-only: share the download page ----------
+// owner.json exists only in the owner's own StepTrail folder. It is never put
+// in the coworker zip or on GitHub, so this button shows only for the owner.
+fetch(chrome.runtime.getURL('owner.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((owner) => {
+  if (!owner || !owner.shareUrl) return;
+  $('share-btn').hidden = false;
+  $('share-btn').onclick = () => { $('share-url').value = owner.shareUrl; $('share-dialog').showModal(); $('share-url').select(); };
+  $('share-open').onclick = () => chrome.tabs.create({ url: owner.shareUrl });
+  $('share-copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(owner.shareUrl); } catch { $('share-url').select(); document.execCommand('copy'); }
+    $('share-copy').textContent = 'Copied ✓';
+    setTimeout(() => { $('share-copy').textContent = 'Copy link'; }, 1600);
+  };
+});
 
 // ---------- Live updates ----------
 chrome.storage.onChanged.addListener((changes) => {

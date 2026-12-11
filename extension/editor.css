@@ -184,3 +184,15 @@ dialog textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8
 .swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); padding: 0; cursor: pointer; }
 .swatch.on { box-shadow: 0 0 0 3px var(--dark); }
 #trail-delete { margin-right: auto; }
+/* Color picker (0.16) */
+#trail-colors { display: block; }
+.swatch-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.custom-color { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.swatch-picker { width: 34px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; }
+.swatch-picker.on { box-shadow: 0 0 0 3px var(--dark); }
+dialog input.hex { width: 100px !important; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; text-transform: uppercase; }
+.trail-preview { margin-top: 12px; cursor: default; max-width: 260px; }
+.trail-preview:hover { box-shadow: none; }
+.share-btn { background: transparent; color: var(--gold); border: 1px solid var(--gold); margin-right: 10px; }
+.share-btn:hover { background: rgba(201,162,39,.12); }
+#share-url { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }

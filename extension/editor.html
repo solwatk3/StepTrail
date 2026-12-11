@@ -16,6 +16,7 @@
     <h1>Step<span>Trail</span></h1>
     <div class="sub-head" id="sub-head"></div>
     <div class="spacer"></div>
+    <button id="share-btn" class="share-btn" hidden>Share StepTrail</button>
     <button id="new-btn" class="primary">● New recording</button>
   </header>
 
@@ -152,6 +153,20 @@
       <div class="dialog-actions">
         <button value="cancel">Cancel</button>
         <button value="go" class="primary" id="new-go">Open site</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="share-dialog">
+    <form method="dialog">
+      <h3>Share StepTrail</h3>
+      <p class="sub">Send this link to coworkers or anyone else who needs StepTrail. The page has the download button and the install guide. Only your copy of StepTrail shows this button.</p>
+      <label for="share-url">Download page</label>
+      <input type="text" id="share-url" readonly>
+      <div class="dialog-actions">
+        <button value="cancel">Close</button>
+        <button type="button" id="share-open">Open the page</button>
+        <button type="button" id="share-copy" class="primary">Copy link</button>
       </div>
     </form>
   </dialog>
