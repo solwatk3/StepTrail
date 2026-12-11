@@ -95,6 +95,15 @@ async function lockBeforeExport(g) {
   }
 }
 
+// "Jump to" buttons on the How to tab scroll to a topic (the page address is
+// used for opening guides, so plain #links can't be used here).
+document.querySelectorAll('[data-jump]').forEach((b) => {
+  b.onclick = () => $(b.dataset.jump).scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+// Version number next to the StepTrail name, so it's easy to tell which copy someone has.
+try { $('app-ver').textContent = 'v' + chrome.runtime.getManifest().version; } catch { /* not running as the extension */ }
+
 // ---------- Saving files into folders ----------
 // With "Save downloaded guides into folders" on (it needs the optional
 // "downloads" permission), files go to Downloads/StepTrail/<trail name>/.
@@ -140,7 +149,20 @@ $('set-sort-downloads').onchange = async (e) => {
 showSortDownloads();
 
 // ---------- Export (used by the table and the editor) ----------
+// Asks "did you check for private info?" before a guide is downloaded or
+// saved as a PDF (0.18.6). Resolves true only if the user says Yes.
+function askChecked(g) {
+  const blurs = g.steps.reduce((n, s) => n + (s.blurs ? s.blurs.length : 0) + (s.lockedBlurs || 0), 0);
+  const shots = g.steps.filter((s) => s.image).length;
+  $('check-text').textContent = `"${g.title}" has ${shots} screenshot${shots === 1 ? '' : 's'} and ${blurs} blurred area${blurs === 1 ? '' : 's'}. Before you send or print it, make sure none of the screenshots show:`;
+  const d = $('check-dialog');
+  d.returnValue = '';
+  d.showModal();
+  return new Promise((resolve) => d.addEventListener('close', () => resolve(d.returnValue === 'ok'), { once: true }));
+}
+
 async function exportHtml(g, btn) {
+  if (!(await askChecked(g))) { showMsg('Export cancelled. Check the screenshots, blur anything private, then export again.', 'info'); return; }
   const label = btn && btn.textContent;
   if (btn) { btn.disabled = true; btn.textContent = 'Preparing…'; }
   try {
@@ -161,6 +183,7 @@ async function exportHtml(g, btn) {
   }
 }
 async function exportPdf(g) {
+  if (!(await askChecked(g))) { showMsg('Export cancelled. Check the screenshots, blur anything private, then export again.', 'info'); return; }
   await lockBeforeExport(g);
   const del = (await getSettings()).deleteAfterExport;
   chrome.tabs.create({ url: chrome.runtime.getURL('print.html') + (del ? '?del' : '') + '#' + g.id });

@@ -28,6 +28,8 @@
   .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
   .card b { display:block; margin-bottom:4px; }
   .card p { margin:0; color:var(--muted); font-size:14px; }
+  .card p b { display:inline; margin:0; color:var(--dark); }
+  .features { grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); }
   .privacy { background:var(--blush); border-radius:12px; padding:16px 20px; }
   ol li { margin:6px 0; }
   code { background:#F1EEE8; border-radius:4px; padding:1px 5px; font-size:14px; }
@@ -60,7 +62,7 @@
       <p>StepTrail records your clicks with screenshots and highlights, lets you blur private info, and exports a guide as an HTML file or PDF to send to anyone.</p>
       <a class="btn" href="StepTrail-Trailhead.zip" download>Download StepTrail</a>
       <a class="btn alt" href="START-HERE-Install-StepTrail.pdf">Install guide (PDF)</a>
-      <div class="meta">Version 0.18.5 · Free · About 5 minutes to set up · <a href="#update" class="meta-link">Already have StepTrail? Update it</a></div>
+      <div class="meta">Version 0.18.7 · Free · About 5 minutes to set up · <a href="#update" class="meta-link">Already have StepTrail? Update it</a></div>
     </div>
   </div>
 </header>
@@ -80,11 +82,23 @@
 
   <h2>Make a guide</h2>
   <div class="cards">
-    <div class="card"><b>1. Record</b><p>Click the icon (or Option/Alt+Shift+K), name your guide and click through the site.</p></div>
-    <div class="card"><b>2. Tidy up</b><p>Reword steps, blur names and numbers, fix highlights, reorder or delete steps.</p></div>
-    <div class="card"><b>3. Send</b><p>Download one HTML file to email, or save as PDF to share by Drive or OneDrive.</p></div>
+    <div class="card"><b>1. Record</b><p>Click <b>New recording</b> in the dashboard (or the icon, or Option/Alt+Shift+K), then click through the site. Every click becomes a step with a screenshot.</p></div>
+    <div class="card"><b>2. Tidy up</b><p>Reword steps, blur names and numbers, adjust highlights, add tips, and move, copy or delete steps.</p></div>
+    <div class="card"><b>3. Send</b><p>Download one HTML file to email, or save as PDF to share by Drive or OneDrive. StepTrail asks you to check for private info first.</p></div>
   </div>
   <img class="shot" src="dashboard.png" alt="The StepTrail dashboard">
+
+  <h2>What it can do</h2>
+  <div class="cards features">
+    <div class="card"><b>Highlights you can adjust</b><p>Move and resize the box around each click, and pick its color, thickness, shape and an optional grayed-out background.</p></div>
+    <div class="card"><b>Blur that really erases</b><p>Drag over private info. When you export, the hidden pixels are scrambled for good, in the file and in your saved copy.</p></div>
+    <div class="card"><b>Paste screenshots</b><p>Press Cmd/Ctrl+V to add any screen capture as a step, or to start a new guide from it.</p></div>
+    <div class="card"><b>Steps list</b><p>See every step at a glance beside the editor. Click to jump, drag to reorder, and duplicate steps in one click.</p></div>
+    <div class="card"><b>Tips and zoom</b><p>Add yellow tips or red "watch out" notes, and zoom in on the highlight so guides read well on a phone.</p></div>
+    <div class="card"><b>Trails (folders)</b><p>Organize guides in trails, and let a trail collect new guides from its websites automatically.</p></div>
+    <div class="card"><b>One-click backup</b><p><b>Back up all</b> saves every guide as a PDF in a folder per trail, plus a restore file you can load on any computer.</p></div>
+    <div class="card"><b>Undo and autosave</b><p>Everything saves as you go, and Undo (Cmd/Ctrl+Z) reverses moves, deletes and copies.</p></div>
+  </div>
 
   <section class="update" id="update">
     <h2>Already have StepTrail? Update it</h2>
@@ -105,7 +119,10 @@
   <div class="faq">
     <details><summary>Is StepTrail safe to use with private information?</summary><p>Yes. It runs only on your computer, has no account or server, and never sends anything over the internet. It only sees a tab after you click its icon, never records what you type, and blurred areas are permanently erased from the guides you export.</p></details>
     <details><summary>I moved or renamed the StepTrail folder and now it doesn't work.</summary><p>The browser runs StepTrail from that folder, so it can't find it after a move. Open <code>edge://extensions</code> or <code>chrome://extensions</code>, click <b>Load unpacked</b> and choose the folder in its new place. Your guides should still be there because StepTrail keeps the same ID. To be safe, click <b>Back up all</b> in the dashboard first, and don't click <b>Remove</b> on the old StepTrail card, since that deletes its guides.</p></details>
-    <details><summary>Where are my guides saved?</summary><p>Only in the browser you made them in, on that computer. Use <b>Back up all</b> to save them to a file you can load on another computer, or export guides as HTML or PDF to keep or share.</p></details>
+    <details><summary>Where are my guides saved?</summary><p>Only in the browser you made them in, on that computer. <b>Back up all</b> saves every guide as a PDF in Downloads/StepTrail (a folder per trail) plus a restore file; <b>Load guides</b> brings them back from that file on any computer.</p></details>
+    <details><summary>Which version do I have?</summary><p>Open the StepTrail dashboard: the version number is next to the StepTrail name at the top. If it's lower than the version shown on this page, follow the <a href="#update">update steps</a>.</p></details>
+    <details><summary>How do I avoid sharing private information by mistake?</summary><p>Use <b>Blur area</b> on anything private before exporting. StepTrail also asks you to confirm you've checked every screenshot before each HTML download or PDF, with a list of what to look for.</p></details>
+    <details><summary>Can I add a screenshot that StepTrail didn't record?</summary><p>Yes. Copy any screen capture and press Cmd/Ctrl+V in a guide to add it as a step, or use <b>+ Add screenshot</b> to pick image files. Pasting on the Guides tab starts a new guide.</p></details>
     <details><summary>Why does the browser show a "developer mode" message?</summary><p>StepTrail is installed straight from its folder rather than from a store, so the browser sometimes reminds you about it. Close the message with the × or choose <b>Keep</b>. Don't choose <b>Turn off</b>, or StepTrail stops working until you switch it back on.</p></details>
     <details><summary>Why do I have to click the icon on a new tab?</summary><p>Your browser only lets StepTrail see a tab after you click its icon there. That's what keeps StepTrail from needing access to all your websites. If you'd rather skip that click, turn on <b>Record new tabs automatically</b> in the dashboard's Privacy tab (the browser shows an access warning once).</p></details>
     <details><summary>How do I get updates?</summary><p>StepTrail doesn't update itself. When there's a new version, follow the <a href="#update">update steps</a> above: download, drag the folder into Documents and replace, then click the reload arrow on StepTrail's card.</p></details>

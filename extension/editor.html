@@ -14,6 +14,7 @@
 <body>
   <header>
     <h1>Step<span>Trail</span></h1>
+    <span class="app-ver" id="app-ver" title="Your StepTrail version"></span>
     <div class="sub-head" id="sub-head"></div>
     <div class="spacer"></div>
     <button id="share-btn" class="share-btn" hidden>Share StepTrail</button>
@@ -96,36 +97,75 @@
     <!-- ---------- How to tab ---------- -->
     <section class="tab" id="tab-help">
       <div class="takeaways">
-        <div class="take"><small>Step 1</small><b>Record</b><span>Click <b>New recording</b>, type the website, then click the StepTrail icon once when it shows <b>GO</b>. Click through the task as normal, then click the icon and <b>Stop and edit</b>.</span>
-          <ul class="take-ifs">
-            <li><b>Already on the site?</b> Click the icon and press <b>Start recording</b>.</li>
-            <li><b>New tab opened?</b> Choose <b>Yes</b>, then click the icon when it shows a green <b>+</b>. (<b>Record new tabs automatically</b> in the Privacy tab skips this.)</li>
-            <li><b>Icon shows !</b> You moved to another website: click it once to keep going.</li>
-            <li>Typing is never saved. Switching tabs pauses recording.</li>
-          </ul></div>
-        <div class="take"><small>Step 2</small><b>Clean up</b><span>Reword steps, drop extra clicks, and drag <b>Blur area</b> over names, account numbers or anything private before sending to people outside the office.</span></div>
+        <div class="take"><small>Step 1</small><b>Record</b><span>Click <b>New recording</b>, type the website, then click the StepTrail icon once when it shows <b>GO</b>. Click through the task as normal, then click the icon and <b>Stop and edit</b>.</span></div>
+        <div class="take"><small>Step 2</small><b>Clean up</b><span>Reword steps, drop extra clicks, fix highlights, and drag <b>Blur area</b> over names, account numbers or anything private.</span></div>
         <div class="take"><small>Step 3</small><b>Send</b><span><b>Download HTML</b> to attach to an email, or <b>Save as PDF</b> and share it from Google Drive or OneDrive as a link.</span></div>
       </div>
 
-      <h2 class="help-head">Good to know</h2>
+      <div class="help-jump" aria-label="Jump to a topic">
+        <span class="sub">Jump to:</span>
+        <button type="button" class="small" data-jump="help-rec">Recording</button>
+        <button type="button" class="small" data-jump="help-edit">Editing</button>
+        <button type="button" class="small" data-jump="help-share">Sharing and saving</button>
+        <button type="button" class="small" data-jump="help-org">Organizing</button>
+        <button type="button" class="small" data-jump="help-upkeep">Keeping StepTrail running</button>
+      </div>
+
+      <h2 class="help-head" id="help-rec">Recording</h2>
       <div class="help-grid">
-        <div class="help-item"><h3>Forgot a step?</h3><p>Open the guide and click <b>Record more steps</b>. New steps go to the end and the arrows move them. <b>Add steps from another guide</b> copies a whole guide onto the end.</p></div>
-        <div class="help-item"><h3>Paste a screenshot</h3><p>Copy a screen capture (on a Mac, Cmd+Ctrl+Shift+4) and press <b>Cmd/Ctrl+V</b> in a guide to add it as a step. Paste on the Guides tab to start a new guide. <b>+ Add screenshot</b> picks saved image files instead.</p></div>
-        <div class="help-item"><h3>Need a break?</h3><p>Click the icon and press <b>Pause</b> (the icon shows <b>II</b>). Nothing is recorded until you press <b>Resume recording</b>.</p></div>
-        <div class="help-item"><h3>Make it easier to follow</h3><p><b>Add tip</b> puts a yellow tip or red "watch out" box on a step. <b>Add note below</b> adds a text-only step. <b>Zoom in</b> crops the picture around the highlight so it reads well on a phone.</p></div>
-        <div class="help-item"><h3>Move, copy and undo</h3><p><b>Duplicate</b> puts a copy of a step right below it. Drag the <b>⋮⋮</b> handle or use the arrows to move steps; the step you move stays on screen. Click a step in the <b>Steps</b> list on the left to jump to it, or drag it up or down in the list to move it. <b>Undo</b> (or Cmd/Ctrl+Z) reverses the last change.</p></div>
-        <div class="help-item"><h3>Trails (folders)</h3><p>Click <b>+ New trail</b>, name it, and optionally list websites so new guides from them file themselves. Drag a guide onto a trail to move it. Turn on <b>Save downloaded guides into folders</b> (Privacy tab) and HTML files land in Downloads/StepTrail/&lt;trail name&gt;.</p></div>
-        <div class="help-item"><h3>Combine guides</h3><p>On the Guides tab, tick guides in the order you want and click <b>Combine guides</b> to make one new guide. The originals stay as they are.</p></div>
-        <div class="help-item"><h3>Back up and share</h3><p><b>Back up all</b> saves every guide as a PDF in Downloads/StepTrail, in a folder for each trail, plus a restore file in the Backups folder that <b>Load guides</b> can bring back. <b>Save editable copy</b> (in the editor) makes a file of one guide for a teammate to load and edit.</p></div>
+        <div class="help-item"><h3>Start a recording</h3><p>Click <b>New recording</b>, type the website and a name, then click the StepTrail icon when it shows <b>GO</b> (or press <b>Option+Shift+K</b> / <b>Alt+Shift+K</b>). Already on the site? Click the icon and press <b>Start recording</b>.</p></div>
+        <div class="help-item"><h3>What gets saved</h3><p>Every click becomes a step with a screenshot and a highlight around what you clicked. Typing is never saved. Click at a normal pace so each page has time to load.</p></div>
+        <div class="help-item"><h3>New tabs</h3><p>When the task opens a new tab, StepTrail asks <b>Keep recording on this tab?</b> Choose <b>Yes</b>, then click the icon when it shows a green <b>+</b>. <b>Record new tabs automatically</b> (Privacy tab) skips this.</p></div>
+        <div class="help-item"><h3>Icon shows !</h3><p>You moved to another website. Click the icon once and recording carries on there. Switching to an unrelated tab just pauses recording until you come back.</p></div>
+        <div class="help-item"><h3>Pause and stop</h3><p>Click the icon and press <b>Pause</b> (the icon shows <b>II</b>) to take a break, then <b>Resume recording</b>. Press <b>Stop and edit</b> when you're done.</p></div>
+        <div class="help-item"><h3>Forgot a step?</h3><p>Open the guide and click <b>Record more steps</b>. New steps go to the end, and you can move them anywhere.</p></div>
+      </div>
+
+      <h2 class="help-head" id="help-edit">Editing a guide</h2>
+      <div class="help-grid">
+        <div class="help-item"><h3>Write the steps</h3><p>Click a step's text to reword it. Wrap words in <b>**double stars**</b> to make them bold. The box under the guide name holds an optional intro, like who it's for.</p></div>
+        <div class="help-item"><h3>Highlight</h3><p>Drag the box to move it, or a white square to resize it. Pick its color, thickness, shape and <b>Gray out background</b>; <b>Apply to all steps</b> copies the look. <b>Add highlight</b> / <b>Redraw highlight</b> draws a new one, and clicking the word <b>Highlight</b> folds the controls away.</p></div>
+        <div class="help-item"><h3>Blur private info</h3><p>Click <b>Blur area</b> and drag over anything private. <b>Undo blur</b> removes the last one. Blurs become permanent when you export.</p></div>
+        <div class="help-item"><h3>Zoom in</h3><p><b>Zoom in</b> crops the picture around the highlight so it's readable on a phone (the dashed green box shows the crop). <b>Zoom in on every step</b> does them all.</p></div>
+        <div class="help-item"><h3>Tips and notes</h3><p><b>Add tip</b> puts a yellow tip or red "watch out" box on a step. <b>Add note below</b> adds a text-only step.</p></div>
+        <div class="help-item"><h3>Paste screenshots</h3><p>Copy a screen capture (on a Mac, Cmd+Ctrl+Shift+4) and press <b>Cmd/Ctrl+V</b> in a guide to add it as a step. <b>+ Add screenshot</b> picks saved image files instead.</p></div>
+        <div class="help-item"><h3>Move, copy and delete</h3><p>Use the <b>arrows</b> or drag the <b>⋮⋮</b> handle to move a step; it stays on screen as it moves. <b>Duplicate</b> puts a copy right below. <b>Delete step</b> removes it.</p></div>
+        <div class="help-item"><h3>Steps list</h3><p>The list on the left shows every step. Click one to jump to it, or drag it up or down to move it. The <b>‹</b> button folds the list away.</p></div>
+        <div class="help-item"><h3>Undo</h3><p><b>Undo</b> (or Cmd/Ctrl+Z) reverses the last change to the steps, including moves, deletes and copies. Everything saves on its own as you work.</p></div>
+      </div>
+
+      <h2 class="help-head" id="help-share">Sharing and saving</h2>
+      <div class="help-grid">
+        <div class="help-item"><h3>Download HTML</h3><p>One file with every step and screenshot. Attach it to an email; it opens in any browser and loads nothing from the internet.</p></div>
+        <div class="help-item"><h3>Save as PDF</h3><p>Opens the guide in a new tab with the print window. Choose <b>Save as PDF</b>, then share it from Google Drive or OneDrive as a link.</p></div>
+        <div class="help-item"><h3>Private info check</h3><p>Before every download or PDF, StepTrail asks whether you checked the screenshots for names, ID numbers and other private info. <b>Go back and check</b> cancels.</p></div>
+        <div class="help-item"><h3>Back up all</h3><p>Saves every guide as a PDF in Downloads/StepTrail, in a folder for each trail, plus a restore file in the Backups folder. Run it again any time; it replaces the old copies.</p></div>
+        <div class="help-item"><h3>Restore or hand over</h3><p><b>Load guides</b> brings guides back from the restore file on any computer. <b>Save editable copy</b> (in the editor) makes a file of one guide for a teammate to load and edit.</p></div>
+        <div class="help-item"><h3>Delete a guide</h3><p><b>Delete</b> in the editor or the guides table removes a guide and its screenshots from this browser. The Privacy tab can also delete guides automatically after you export them.</p></div>
+      </div>
+
+      <h2 class="help-head" id="help-org">Organizing</h2>
+      <div class="help-grid">
+        <div class="help-item"><h3>Trails (folders)</h3><p>Click <b>+ New trail</b> and name it. Drag a guide onto a trail to move it, or use the Trail menu in its row. Deleting a trail never deletes its guides.</p></div>
+        <div class="help-item"><h3>Automatic filing</h3><p>List websites when you make a trail, and new guides from those sites file themselves there. Turn on <b>Save downloaded guides into folders</b> (Privacy tab) and downloads land in matching folders too.</p></div>
+        <div class="help-item"><h3>Find a guide</h3><p>Type in <b>Search guides</b> above the list, or click a trail to see only its guides.</p></div>
+        <div class="help-item"><h3>Combine and reuse</h3><p><b>Combine guides</b> (Guides tab) makes one new guide from several, in the order you tick them. <b>Add steps from another guide</b> (editor) copies a guide onto the end. Paste a screenshot on the Guides tab to start a new guide.</p></div>
+      </div>
+
+      <h2 class="help-head" id="help-upkeep">Keeping StepTrail running</h2>
+      <div class="help-grid">
         <div class="help-item"><h3>Keep the folder where it is</h3><p>The browser runs StepTrail from its folder. If it moves, click <b>Load unpacked</b> on the extensions page and pick the new spot (back up first, and don't click Remove).</p></div>
+        <div class="help-item"><h3>Updating</h3><p>Get the new version from the StepTrail download page and follow <b>Already have StepTrail? Update it</b>. Your version number is shown next to the StepTrail name at the top of this page.</p></div>
+        <div class="help-item"><h3>After an update</h3><p>Refresh any websites that were already open, or they keep using the old recorder.</p></div>
+        <div class="help-item"><h3>"Developer mode" message</h3><p>The browser sometimes reminds you StepTrail isn't from a store. Close it or choose <b>Keep</b>. Don't choose <b>Turn off</b>, or StepTrail stops working.</p></div>
       </div>
 
       <div class="help-notes">
         <b>Keep in mind</b>
         <ul>
-          <li>Guides are saved only in this browser. Export the ones you want to keep somewhere else.</li>
-          <li>Screenshots show what's on screen when you press the mouse, so click at a normal pace and let pages load.</li>
-          <li>Clicks inside embedded boxes (some payment or sign-in widgets) aren't recorded yet.</li>
+          <li>Guides are saved only in this browser on this computer. Use <b>Back up all</b> to keep copies somewhere else.</li>
+          <li>Never click <b>Remove</b> on StepTrail's card in the extensions page: that deletes every guide.</li>
+          <li>Clicks inside embedded boxes (some payment or sign-in widgets) aren't recorded yet. Paste a screenshot for those steps instead.</li>
         </ul>
       </div>
     </section>
@@ -159,9 +199,10 @@
 
       <h2 class="help-head">Good habits when sharing</h2>
       <div class="help-grid">
-        <div class="help-item"><h3>Check every screenshot</h3><p>Before you export, look for names, account numbers, addresses and anything in the background of the page, not just the form.</p></div>
+        <div class="help-item"><h3>Check every screenshot</h3><p>Look for names, account numbers, addresses and anything in the background of the page, not just the form. StepTrail asks you to confirm this before every download or PDF.</p></div>
         <div class="help-item"><h3>Share with specific people</h3><p>In Google Drive or OneDrive, share sensitive guides with named people rather than "anyone with the link".</p></div>
         <div class="help-item"><h3>Where guides are stored</h3><p>Only in this browser on this computer. Deleting a guide here removes it and its screenshots from the browser.</p></div>
+        <div class="help-item"><h3>Keep backups private</h3><p><b>Back up all</b> saves PDFs and a restore file to your Downloads folder. They hold every screenshot, so store them somewhere only you or your team can open.</p></div>
         <div class="help-item"><h3>What the file contains</h3><p>The exported HTML or PDF holds only the steps and screenshots. No tracking, and it loads nothing from the internet when opened.</p></div>
       </div>
     </section>
@@ -181,6 +222,24 @@
       <div class="dialog-actions">
         <button value="cancel">Cancel</button>
         <button value="go" class="primary" id="new-go">Open site</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="check-dialog">
+    <form method="dialog">
+      <h3>Checked for private info?</h3>
+      <p class="sub" id="check-text"></p>
+      <ul class="check-list">
+        <li>Names, emails and phone numbers</li>
+        <li>Student, account or ID numbers</li>
+        <li>Addresses and dates of birth</li>
+        <li>Anything in the background of the page, not just the form</li>
+      </ul>
+      <p class="sub">Use <b>Blur area</b> on a step to hide anything private. Blurs become permanent when you export.</p>
+      <div class="dialog-actions">
+        <button value="cancel">Go back and check</button>
+        <button value="ok" class="primary">Yes, I checked</button>
       </div>
     </form>
   </dialog>
