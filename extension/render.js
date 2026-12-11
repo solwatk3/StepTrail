@@ -45,7 +45,24 @@ function roundRect(ctx, x, y, w, h, r, newPath = true) {
   ctx.closePath();
 }
 
+// The part of the screenshot shown when a step is zoomed in: an area around
+// the highlight (or the drawn zoom box), in fractions of the image.
+function zoomBox(step, W, H) {
+  if (!step.zoom) return null;
+  if (step.zoomBox) return step.zoomBox;
+  const hl = step.hl;
+  if (!hl) return null;
+  // Same fraction of width and height keeps the screen's shape.
+  const w = Math.min(1, Math.max(0.45, hl.w * 2.4, hl.h * 2.4));
+  const h = w;
+  let x = hl.x + hl.w / 2 - w / 2, y = hl.y + hl.h / 2 - h / 2;
+  x = Math.max(0, Math.min(1 - w, x)); y = Math.max(0, Math.min(1 - h, y));
+  return { x, y, w, h };
+}
+
 // opts.draft: an extra box being drawn right now ({x,y,w,h,mode}) for live preview.
+// opts.crop: cut the picture down to the zoom area (exports).
+// opts.showZoom: draw a dashed outline of the zoom area (editor).
 async function renderStep(step, canvas, opts = {}) {
   const img = await loadImage(step.image);
   canvas = canvas || document.createElement('canvas');
@@ -81,6 +98,24 @@ async function renderStep(step, canvas, opts = {}) {
     ctx.stroke();
     ctx.restore();
   }
+  let z = zoomBox(step, W, H);
+  if (opts.draft && opts.draft.mode === 'zoom') z = opts.draft;
+  if (z && (opts.showZoom || (opts.draft && opts.draft.mode === 'zoom'))) {
+    ctx.save();
+    ctx.setLineDash([14 * (W / 1280), 10 * (W / 1280)]);
+    ctx.lineWidth = Math.max(3, 4 * (W / 1280));
+    ctx.strokeStyle = '#1E7B45';
+    ctx.strokeRect(z.x * W, z.y * H, z.w * W, z.h * H);
+    ctx.restore();
+  }
+  if (z && opts.crop && !(opts.draft && opts.draft.mode === 'zoom')) {
+    const full = document.createElement('canvas');
+    full.width = W; full.height = H;
+    full.getContext('2d').drawImage(canvas, 0, 0);
+    const cw = Math.round(z.w * W), ch = Math.round(z.h * H);
+    canvas.width = cw; canvas.height = ch;
+    canvas.getContext('2d').drawImage(full, Math.round(z.x * W), Math.round(z.y * H), cw, ch, 0, 0, cw, ch);
+  }
   return canvas;
 }
 
@@ -107,6 +142,10 @@ const GUIDE_CSS = `
   main { max-width: 920px; margin: 0 auto; padding: 28px 20px 60px; }
   .intro { background: var(--blush); border-radius: 10px; padding: 14px 18px; margin: 0 0 24px; }
   ol { list-style: none; padding: 0; margin: 0; counter-reset: step; }
+  li.note { background: var(--blush); border-color: #EBCBD7; }
+  .tip { border-radius: 8px; padding: 10px 14px; margin: 0 0 14px; font-size: 15px; background: #FFF8E1; border-left: 4px solid var(--gold); }
+  .tip.warn { background: #FDECEA; border-left-color: #B3261E; }
+  .tip b.lab { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
   li { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px 22px; margin-bottom: 22px; counter-increment: step; break-inside: avoid; }
   .text { display: flex; gap: 14px; align-items: flex-start; font-size: 17px; margin-bottom: 14px; }
   .text::before { content: counter(step); flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--dark); color: var(--gold); font-weight: 700; font-size: 15px; display: grid; place-items: center; }
@@ -132,6 +171,8 @@ const GUIDE_CSS = `
     .url { margin: -4px 0 8px 40px; font-size: 11px; }
     img { width: auto; max-width: 100%; max-height: 3.5in; margin: 0 auto; }
     footer { margin-top: 10px; }
+    .tip, li.note { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .tip { padding: 6px 10px; margin-bottom: 8px; font-size: 13px; }
   }
 `;
 
@@ -139,8 +180,9 @@ const GUIDE_CSS = `
 function buildGuideBody(guide, imageUrls, { withPrintButton = false } = {}) {
   const date = new Date(guide.updatedAt || guide.createdAt || Date.now()).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
   const steps = guide.steps.map((s, i) => `
-    <li>
+    <li${s.kind === 'note' ? ' class="note"' : ''}>
       <div class="text"><span>${formatText(s.text)}</span></div>
+      ${s.tip && s.tip.text ? `<div class="tip${s.tip.kind === 'warn' ? ' warn' : ''}"><b class="lab">${s.tip.kind === 'warn' ? 'Watch out' : 'Tip'}</b>${formatText(s.tip.text)}</div>` : ''}
       ${s.kind === 'start' && s.url ? `<a class="url" href="${escapeHtml(s.url)}">${escapeHtml(s.url)}</a>` : ''}
       ${imageUrls[i] ? `<img src="${imageUrls[i]}" alt="Screenshot for step ${i + 1}">` : ''}
     </li>`).join('');
@@ -191,7 +233,7 @@ async function bakeAll(guide) {
   const urls = [];
   for (const s of guide.steps) {
     if (!s.image) { urls.push(null); continue; }
-    const c = await renderStep(s);
+    const c = await renderStep(s, null, { crop: true });
     urls.push(c.toDataURL('image/jpeg', 0.88));
   }
   return urls;

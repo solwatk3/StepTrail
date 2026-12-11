@@ -26,3 +26,5 @@ select { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px sol
 .ask-steps { margin: 10px 0 0; padding-left: 20px; font-size: 13px; }
 .ask-steps li { margin: 4px 0; }
 #ask-pin { margin: 10px 0 0; }
+#pause { margin: 0 0 8px; }
+.dot.paused { background: #6B6B6B; animation: none; }

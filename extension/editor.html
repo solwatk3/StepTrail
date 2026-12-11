@@ -37,6 +37,9 @@
       <div class="card">
         <h2>All guides <span class="count" id="guide-count"></span><span class="spacer"></span>
           <button id="combine-btn" class="small">Combine guides</button>
+          <button id="backup-btn" class="small">Back up all</button>
+          <button id="load-btn" class="small">Load guides</button>
+          <input type="file" id="load-file" accept=".steptrail,.json,application/json" hidden>
           <input type="text" id="search" placeholder="Search guides" aria-label="Search guides">
         </h2>
         <div class="scroll">
@@ -54,14 +57,20 @@
       <div class="bar">
         <input type="text" id="g-title" class="title" placeholder="Guide name" aria-label="Guide name">
         <div class="spacer"></div>
-        <button id="more-steps">● Record more steps</button>
-        <button id="add-from">Add steps from another guide</button>
         <button id="export-html" class="primary">Download HTML</button>
         <button id="export-pdf">Save as PDF</button>
         <button id="delete-guide" class="danger">Delete</button>
       </div>
+      <div class="bar bar2">
+        <button id="more-steps" class="small">● Record more steps</button>
+        <button id="add-from" class="small">Add steps from another guide</button>
+        <button id="zoom-all" class="small">Zoom in on every step</button>
+        <button id="save-copy" class="small">Save editable copy</button>
+        <div class="spacer"></div>
+        <button id="undo" class="small" disabled>↶ Undo</button>
+      </div>
       <textarea id="g-intro" class="intro" rows="2" placeholder="Optional intro, e.g. who this is for and what to have ready before starting"></textarea>
-      <div class="tip">Drag on a screenshot to <b>blur</b> private info or <b>redraw the highlight</b>. When you export, blurs become permanent in the file <i>and</i> in the copy saved here, so check them first. Wrap words in **double stars** to make them bold.</div>
+      <div class="tip">Drag on a screenshot to <b>blur</b> private info or <b>redraw the highlight</b>. Drag the <b>⋮⋮</b> handle to move a step. <b>Zoom in</b> crops the exported picture to the dashed green box. When you export, blurs become permanent in the file <i>and</i> in the copy saved here, so check them first. Wrap words in **double stars** to make them bold.</div>
       <ol id="steps"></ol>
     </section>
 
@@ -76,6 +85,9 @@
         <h2>Good to know</h2>
         <div class="body help-list">
           <p><b>Forgot a step?</b> Open the guide and click <b>Record more steps</b>; new steps go to the end, and the arrows move them. <b>Add steps from another guide</b> copies a whole guide onto the end of this one.</p>
+          <p><b>Need a break mid-recording?</b> Click the icon and press <b>Pause</b> (the icon shows <b>II</b>); nothing is recorded until you press <b>Resume recording</b>.</p>
+          <p><b>Make it easier to follow:</b> <b>Add tip</b> puts a yellow tip or red "watch out" box on a step, <b>Add note below</b> adds a text-only step, and <b>Zoom in</b> crops the picture around the highlight so it's readable on a phone. Drag the <b>⋮⋮</b> handle to move steps, and <b>Undo</b> (or Cmd/Ctrl+Z) reverses the last change.</p>
+          <p><b>Back up all</b> saves every guide to one file; <b>Load guides</b> brings them back on any computer. <b>Save editable copy</b> in the editor makes a file of one guide for a coworker to load and edit.</p>
           <p><b>Combine guides</b> (on the Guides tab) makes one new guide from several, in the order you tick them. The originals stay as they are.</p>
           <p>Guides are saved only in this browser. Export the ones you want to keep somewhere else.</p>
           <p>Screenshots show the visible part of the page at the moment you press the mouse. Click at a normal pace so each page has time to load.</p>

@@ -145,3 +145,18 @@ dialog label.pick.on { background: var(--cream, #FAF8F5); }
 .pick-t { flex: 1; }
 [hidden] { display: none !important; }
 .opt-tag { font-size: 11px; font-weight: 600; background: var(--blush); color: #8A3B57; border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
+
+/* ---------- 0.14: notes, tips, drag, undo ---------- */
+.bar2 { margin-top: -4px; }
+.drag { flex: none; cursor: grab; color: var(--muted); font-size: 18px; line-height: 1; padding: 9px 2px 0; user-select: none; letter-spacing: -3px; }
+.drag:active { cursor: grabbing; }
+.step.dragging { opacity: .45; }
+.step.drop-before { box-shadow: 0 -4px 0 var(--gold); }
+.step.drop-after { box-shadow: 0 4px 0 var(--gold); }
+.step.note { background: var(--blush); border-color: #EBCBD7; }
+.add-end { list-style: none; text-align: center; margin: -4px 0 20px; }
+.tip-edit { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0 42px; padding: 8px 10px; border-radius: 8px; background: #FFF8E1; border-left: 4px solid var(--gold); }
+.tip-edit.warn { background: #FDECEA; border-left-color: #B3261E; }
+.tip-edit select { font: inherit; font-size: 13px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.tip-edit textarea { flex: 1; font-size: 14px; padding: 5px 10px; resize: vertical; }
+.tip-x { flex: none; }

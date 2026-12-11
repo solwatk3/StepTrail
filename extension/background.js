@@ -27,15 +27,17 @@ async function getRecording() {
 // recorded tab that moved to a website it can't see yet, and nothing on any
 // other tab (recording is paused there).
 async function tabBadge(tabId, state) {
-  const text = state === 'rec' ? 'REC' : state === 'lost' ? '!' : state === 'go' ? 'GO' : state === 'add' ? '+' : '';
-  const title = state === 'rec' ? 'StepTrail: recording this tab'
+  if (state === 'rec') { const r = await getRecording(); if (r && r.paused) state = 'paused'; }
+  const text = state === 'paused' ? 'II' : state === 'rec' ? 'REC' : state === 'lost' ? '!' : state === 'go' ? 'GO' : state === 'add' ? '+' : '';
+  const title = state === 'paused' ? 'StepTrail: recording paused (click to resume)'
+    : state === 'rec' ? 'StepTrail: recording this tab'
     : state === 'lost' ? 'StepTrail: click to keep recording on this website'
     : state === 'go' ? 'StepTrail: click to start recording'
     : state === 'add' ? 'StepTrail: click to record this tab too'
     : 'StepTrail';
   await chrome.action.setBadgeText({ tabId, text }).catch(() => {});
   await chrome.action.setTitle({ tabId, title }).catch(() => {});
-  if (text) await chrome.action.setBadgeBackgroundColor({ tabId, color: state === 'rec' ? '#d93025' : (state === 'go' || state === 'add') ? '#1E7B45' : '#C9A227' }).catch(() => {});
+  if (text) await chrome.action.setBadgeBackgroundColor({ tabId, color: state === 'paused' ? '#6B6B6B' : state === 'rec' ? '#d93025' : (state === 'go' || state === 'add') ? '#1E7B45' : '#C9A227' }).catch(() => {});
 }
 
 // Clears every badge (used when recording stops).
@@ -178,6 +180,16 @@ async function startRecordingNow(title, tabId, guideId) {
   return guide.id;
 }
 
+// Pause: clicks aren't recorded until you resume. The badge shows II.
+async function setPaused(paused) {
+  const rec = await getRecording();
+  if (!rec) return { recording: false };
+  rec.paused = !!paused;
+  await chrome.storage.local.set({ recording: rec });
+  for (const id of rec.tabIds) await tabBadge(id, rec.lostTabId === id ? 'lost' : 'rec');
+  return { paused: rec.paused };
+}
+
 async function stopRecording() {
   const rec = await getRecording();
   await chrome.storage.local.remove('recording');
@@ -192,7 +204,11 @@ async function stopRecording() {
 async function onClickStep(msg, sender) {
   const rec = await getRecording();
   // Only clicks in a recorded tab that's in front count.
-  if (!rec || !sender.tab || !sender.tab.active || !rec.tabIds.includes(sender.tab.id)) return;
+  if (!rec || rec.paused || !sender.tab || !rec.tabIds.includes(sender.tab.id)) return;
+  // A link that opens a new tab waits for this capture before opening it
+  // (msg.beforeNewTab), so the tab is still in front even if the browser
+  // reports otherwise. Every other click must come from the tab in front.
+  if (!sender.tab.active && !msg.beforeNewTab) return;
   await enqueue(async () => {
     const image = await capture(sender.tab.windowId);
     const vw = msg.viewport.w, vh = msg.viewport.h;
@@ -323,7 +339,7 @@ async function autoAdd(tab, rec) {
 }
 
 async function ask(tab, rec) {
-  if (rec.tabIds.includes(tab.id)) return;
+  if (rec.tabIds.includes(tab.id) || rec.paused) return;
   if (await autoTabsOn()) { await autoAdd(tab, rec); return; }
   const armed = await getArmed();
   if (armed && armed.tabId === tab.id) return; // already said Yes: the + is waiting for a click
@@ -408,6 +424,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case 'start': return { guideId: await startRecording(msg.title, msg.tabId, msg.guideId) };
       case 'openForRecording': return openForRecording(msg.url, msg.title, msg.guideId);
       case 'armAdd': return armAdd(msg.tabId);
+      case 'pause': return setPaused(msg.paused);
       case 'declineTab': return locked(() => declineTab(msg.tabId));
       case 'resume': return resumeIn(msg.tabId, !!msg.add);
       case 'stop': return { guideId: await stopRecording() };

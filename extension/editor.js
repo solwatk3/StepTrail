@@ -185,6 +185,7 @@ $('search').oninput = renderGuides;
 async function openGuide(id) {
   await flushSave();
   guide = id ? await WM.getGuide(id) : null;
+  undoStack = [];
   $('editor-tab').disabled = !guide;
   if (!guide) { showTab('guides'); renderGuides(); return; }
   $('g-title').value = guide.title;
@@ -195,23 +196,122 @@ async function openGuide(id) {
 }
 
 function renderSteps() {
-  $('steps').replaceChildren(...guide.steps.map((s, i) => stepCard(s, i)));
+  $('steps').replaceChildren(...guide.steps.map((s, i) => stepCard(s, i)),
+    el('li', { className: 'add-end' }, button('+ Add a note step at the end', () => addNote(guide.steps.length), 'small')));
+  $('undo').disabled = !undoStack.length;
+}
+
+// ---------- Undo ----------
+// Snapshots of the step list taken before each change (text typing has the
+// browser's own undo). Screenshots are shared, not copied, so this is cheap.
+let undoStack = [];
+function snapshot() {
+  return guide.steps.map((s) => ({ ...s, blurs: [...(s.blurs || [])], hl: s.hl ? { ...s.hl } : null, tip: s.tip ? { ...s.tip } : undefined, zoomBox: s.zoomBox ? { ...s.zoomBox } : undefined }));
+}
+function pushUndo() {
+  undoStack.push(snapshot());
+  if (undoStack.length > 40) undoStack.shift();
+  $('undo').disabled = false;
+}
+function undo() {
+  if (!undoStack.length) return;
+  guide.steps = undoStack.pop();
+  scheduleSave();
+  renderSteps();
+  showMsg('Undone.', 'info');
+}
+$('undo').onclick = undo;
+document.addEventListener('keydown', (e) => {
+  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || e.shiftKey) return;
+  if (!guide || !$('tab-editor').classList.contains('on')) return;
+  if (e.target.closest('input, textarea, [contenteditable]')) return; // let the box undo its own typing
+  e.preventDefault();
+  undo();
+});
+
+function addNote(at) {
+  pushUndo();
+  guide.steps.splice(at, 0, { id: WM.uid(), kind: 'note', text: 'Note: ', blurs: [] });
+  scheduleSave();
+  renderSteps();
+  const ta = $('steps').children[at].querySelector('textarea');
+  if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+}
+
+// ---------- Drag and drop ----------
+let dragFrom = null;
+function moveTo(from, to) {
+  if (from === to || from + 1 === to) return;
+  pushUndo();
+  const [st] = guide.steps.splice(from, 1);
+  guide.steps.splice(to > from ? to - 1 : to, 0, st);
+  scheduleSave();
+  renderSteps();
 }
 
 function stepCard(step, i) {
-  const li = el('li', { className: 'step' });
+  const li = el('li', { className: 'step' + (step.kind === 'note' ? ' note' : '') });
+  const handle = el('span', { className: 'drag', title: 'Drag to move this step', textContent: '⋮⋮', draggable: true });
+  handle.addEventListener('dragstart', (e) => {
+    dragFrom = i; li.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i));
+    e.dataTransfer.setDragImage(li, 20, 20);
+  });
+  handle.addEventListener('dragend', () => { dragFrom = null; li.classList.remove('dragging'); document.querySelectorAll('.drop-before, .drop-after').forEach((x) => x.classList.remove('drop-before', 'drop-after')); });
+  li.addEventListener('dragover', (e) => {
+    if (dragFrom == null) return;
+    e.preventDefault();
+    const r = li.getBoundingClientRect();
+    const after = e.clientY > r.top + r.height / 2;
+    li.classList.toggle('drop-after', after);
+    li.classList.toggle('drop-before', !after);
+  });
+  li.addEventListener('dragleave', () => li.classList.remove('drop-before', 'drop-after'));
+  li.addEventListener('drop', (e) => {
+    if (dragFrom == null) return;
+    e.preventDefault();
+    const r = li.getBoundingClientRect();
+    const to = e.clientY > r.top + r.height / 2 ? i + 1 : i;
+    const from = dragFrom; dragFrom = null;
+    moveTo(from, to);
+  });
+
   const ta = el('textarea', { className: 'step-text', rows: 1, value: step.text });
   ta.oninput = () => { step.text = ta.value; scheduleSave(); };
-  li.append(el('div', { className: 'step-head' }, ta));
-  if (step.url) li.append(el('div', { className: 'url', textContent: step.url }));
+  li.append(el('div', { className: 'step-head' }, handle, ta));
+  if (step.url && step.kind !== 'note') li.append(el('div', { className: 'url', textContent: step.url }));
+
+  // Tip or warning box under the step text.
+  if (step.tip) {
+    const kind = el('select', { className: 'tip-kind' },
+      el('option', { value: 'tip', textContent: 'Tip' }), el('option', { value: 'warn', textContent: 'Watch out' }));
+    kind.value = step.tip.kind || 'tip';
+    kind.onchange = () => { step.tip.kind = kind.value; box.classList.toggle('warn', kind.value === 'warn'); scheduleSave(); };
+    const tt = el('textarea', { rows: 1, value: step.tip.text || '', placeholder: 'e.g. Use the email you registered with, not your work email' });
+    tt.oninput = () => { step.tip.text = tt.value; scheduleSave(); };
+    const box = el('div', { className: 'tip-edit' + (step.tip.kind === 'warn' ? ' warn' : '') }, kind, tt,
+      button('×', () => { pushUndo(); delete step.tip; scheduleSave(); renderSteps(); }, 'small tip-x'));
+    li.append(box);
+  }
 
   const canvas = el('canvas');
   const shot = el('div', { className: 'shot' }, canvas);
-  const redraw = (draft) => (step.image ? renderStep(step, canvas, { draft }) : null);
+  const redraw = (draft) => (step.image ? renderStep(step, canvas, { draft, showZoom: true }) : null);
 
-  let mode = null; // 'blur' | 'highlight' | null
+  let mode = null; // 'blur' | 'highlight' | 'zoom' | null
   const blurBtn = button('Blur area', () => setMode(mode === 'blur' ? null : 'blur'), 'small');
   const hlBtn = button('Redraw highlight', () => setMode(mode === 'highlight' ? null : 'highlight'), 'small');
+  const zoomBtn = button(step.zoom ? 'Zoomed in ✓' : 'Zoom in', () => {
+    pushUndo();
+    if (step.zoom) { step.zoom = false; delete step.zoomBox; setMode(null); }
+    else {
+      step.zoom = true;
+      if (!step.hl) { setMode('zoom'); showMsg('Drag a box over the part of the screenshot to zoom in on.', 'info'); }
+    }
+    zoomBtn.textContent = step.zoom ? 'Zoomed in ✓' : 'Zoom in';
+    zoomBtn.classList.toggle('on', !!step.zoom);
+    redraw(); scheduleSave();
+  }, 'small' + (step.zoom ? ' on' : ''));
   function setMode(m) {
     mode = m;
     blurBtn.classList.toggle('on', m === 'blur');
@@ -222,15 +322,19 @@ function stepCard(step, i) {
   const tools = el('div', { className: 'step-tools' });
   if (step.image) {
     tools.append(blurBtn, hlBtn,
-      button('Undo blur', () => { step.blurs.pop(); redraw(); scheduleSave(); }, 'small'),
-      button('No highlight', () => { step.hl = null; redraw(); scheduleSave(); }, 'small'));
+      button('Undo blur', () => { if (!step.blurs.length) return; pushUndo(); step.blurs.pop(); redraw(); scheduleSave(); }, 'small'),
+      button('No highlight', () => { pushUndo(); step.hl = null; redraw(); scheduleSave(); }, 'small'),
+      zoomBtn);
   }
+  if (!step.tip) tools.append(button('Add tip', () => { pushUndo(); step.tip = { kind: 'tip', text: '' }; scheduleSave(); renderSteps(); $('steps').children[i].querySelector('.tip-edit textarea').focus(); }, 'small'));
+  tools.append(button('Add note below', () => addNote(i + 1), 'small'));
   tools.append(el('span', { className: 'spacer' }),
     button('↑', () => move(i, -1), 'small'),
     button('↓', () => move(i, 1), 'small'),
     button('Delete step', () => {
-      if (!confirm('Delete this step?')) return;
+      pushUndo();
       guide.steps.splice(i, 1); scheduleSave(); renderSteps();
+      showMsg('Step deleted. Press Undo (or Cmd/Ctrl+Z) to bring it back.', 'info');
     }, 'small danger'));
   li.append(tools);
 
@@ -255,11 +359,13 @@ function stepCard(step, i) {
       const box = boxFrom(start, pos(e));
       start = null;
       if (box.w > 0.005 && box.h > 0.005) {
+        pushUndo();
         if (mode === 'blur') step.blurs.push(box);
+        else if (mode === 'zoom') { step.zoom = true; step.zoomBox = box; }
         else step.hl = box;
         scheduleSave();
       }
-      if (mode === 'highlight') setMode(null);
+      if (mode === 'highlight' || mode === 'zoom') setMode(null);
       redraw();
     });
   }
@@ -269,10 +375,19 @@ function stepCard(step, i) {
 function move(i, dir) {
   const j = i + dir;
   if (j < 0 || j >= guide.steps.length) return;
+  pushUndo();
   [guide.steps[i], guide.steps[j]] = [guide.steps[j], guide.steps[i]];
   scheduleSave();
   renderSteps();
 }
+
+$('zoom-all').onclick = () => {
+  const on = !guide.steps.every((s) => !s.image || !s.hl || s.zoom);
+  pushUndo();
+  for (const s of guide.steps) if (s.image && (s.hl || s.zoomBox)) { s.zoom = on; if (!on) delete s.zoomBox; }
+  scheduleSave(); renderSteps();
+  showMsg(on ? 'Every step with a highlight is now zoomed in on it. Turn it off per step with "Zoomed in ✓".' : 'Zoom turned off on every step.', 'info');
+};
 
 $('g-title').oninput = (e) => { guide.title = e.target.value; scheduleSave(); };
 $('g-intro').oninput = (e) => { guide.intro = e.target.value; scheduleSave(); };
@@ -379,12 +494,60 @@ $('addfrom-dialog').addEventListener('close', async () => {
   const from = await WM.getGuide($('addfrom-select').value);
   if (!from || !guide) return;
   const added = copySteps(from.steps);
+  pushUndo();
   guide.steps.push(...added);
   await WM.saveGuide(guide);
   renderSteps();
   showMsg(`Added ${added.length} steps from "${from.title}" to the end of this guide.`);
   $('steps').lastElementChild && $('steps').children[guide.steps.length - added.length].scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
+
+// ---------- Back up, share and load guides ----------
+// A .steptrail file holds whole guides (steps, screenshots, notes) so they
+// can be moved to another computer or edited by a coworker. Blurs are made
+// permanent first, so the file never holds what's under a blur.
+async function downloadGuides(guides, name) {
+  for (const g of guides) if (await lockBlurs(g)) await WM.saveGuide(g);
+  const data = { app: 'StepTrail', format: 1, savedAt: new Date().toISOString(), guides };
+  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })), download: name + '.steptrail' });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+$('backup-btn').onclick = async () => {
+  const index = await WM.getIndex();
+  if (!index.length) { showMsg('There are no guides to back up yet.', 'info'); return; }
+  const guides = [];
+  for (const g of index) { const full = await WM.getGuide(g.id); if (full) guides.push(full); }
+  await downloadGuides(guides, `StepTrail backup ${new Date().toISOString().slice(0, 10)}`);
+  showMsg(`Saved a backup of ${guides.length} guide${guides.length === 1 ? '' : 's'}. Keep the file somewhere safe: it contains every screenshot. Use Load guides to bring them back on any computer.`);
+};
+$('save-copy').onclick = async () => {
+  await flushSave();
+  await downloadGuides([guide], safeFileName(guide.title));
+  if (guide) { guide = await WM.getGuide(guide.id); renderSteps(); }
+  showMsg('Saved an editable copy. Send it to a coworker; they open StepTrail, click Load guides on the Guides tab, and can edit it there.');
+};
+$('load-btn').onclick = () => $('load-file').click();
+$('load-file').onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  let data;
+  try { data = JSON.parse(await file.text()); } catch { data = null; }
+  if (!data || data.app !== 'StepTrail' || !Array.isArray(data.guides)) { showMsg('That file isn’t a StepTrail backup or guide copy.', 'err'); return; }
+  const have = new Set((await WM.getIndex()).map((g) => g.id));
+  let n = 0;
+  for (const g of data.guides) {
+    if (!g || !Array.isArray(g.steps)) continue;
+    const copy = { ...g, id: have.has(g.id) ? WM.uid() : (g.id || WM.uid()), title: g.title || 'Loaded guide' };
+    if (have.has(g.id)) copy.title += ' (loaded copy)';
+    copy.steps = copy.steps.map((st) => ({ blurs: [], ...st, id: st.id || WM.uid() }));
+    await WM.saveGuide(copy);
+    n++;
+  }
+  showMsg(`Loaded ${n} guide${n === 1 ? '' : 's'}.`);
+  renderGuides();
+};
 
 // ---------- Live updates ----------
 chrome.storage.onChanged.addListener((changes) => {

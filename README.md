@@ -60,6 +60,16 @@ Option+Shift+K (Alt+Shift+K on Windows) opens the extension, same as clicking it
    Moving between form boxes with the Tab key is recorded too. What you type is never recorded; steps just say which field to fill in.
 4. Click the icon again, then **Stop and edit**.
 
+## Pause, tips, notes and zoom
+- **Pause** in the pop-up while recording (icon shows **II**); **Resume recording** to carry on.
+- **Add tip** (yellow tip or red "watch out" box), **Add note below** (text-only step), **Zoom in** (crop the exported picture around the highlight, or drag a box when there's no highlight), **Zoom in on every step**.
+- Drag the **⋮⋮** handle to reorder; **Undo** or Cmd/Ctrl+Z reverses the last change.
+- Links that open a new tab are recorded as "Click X (it opens in a new tab)".
+
+## Back up and share editable guides
+- **Back up all** (Guides tab) saves every guide to a `.steptrail` file; **Load guides** brings them back on any computer.
+- **Save editable copy** (editor) saves one guide for a coworker to load and edit. Blurs are made permanent before saving.
+
 ## Add to or combine guides
 - **Record more steps** (in the editor, or "Save the steps to" in the pop-up): new steps go to the end of an existing guide.
 - **Add steps from another guide** (in the editor): copies another guide's steps onto the end of this one.

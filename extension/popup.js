@@ -23,6 +23,9 @@ async function refresh() {
   if (recording) {
     const g = await WM.getGuide(recording.guideId);
     $('count').textContent = g ? g.steps.length : 0;
+    $('pause').textContent = recording.paused ? '● Resume recording' : '❚❚ Pause';
+    $('rec-label').textContent = recording.paused ? 'Paused: clicks aren\u2019t recorded.' : 'Recording…';
+    $('rec-dot').classList.toggle('paused', !!recording.paused);
     if (!resumed) {
       resumed = true;
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -109,4 +112,9 @@ $('target').onchange = () => {
   $('title').disabled = adding;
   $('title').placeholder = adding ? 'Adding to an existing guide' : 'e.g. How to submit a leave request';
   $('start').textContent = adding ? '● Record more steps' : '● Start recording';
+};
+
+$('pause').onclick = async () => {
+  const { recording } = await chrome.storage.local.get('recording');
+  await chrome.runtime.sendMessage({ type: 'pause', paused: !(recording && recording.paused) });
 };

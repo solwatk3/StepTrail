@@ -148,6 +148,23 @@
     if (retired || !alive()) return;
     chrome.runtime.sendMessage(msg).catch(() => {});
   }
+  function sendAndWait(msg) {
+    if (retired || !alive()) return Promise.resolve();
+    return chrome.runtime.sendMessage(msg).catch(() => {});
+  }
+
+  // A link that opens in a new tab: the browser switches tabs before the
+  // screenshot can be taken, so hold the link until the step is captured,
+  // then open it ourselves.
+  function newTabLink(el) {
+    const a = el.closest && el.closest('a[href]');
+    if (!a) return null;
+    const t = (a.getAttribute('target') || '').toLowerCase();
+    if (!t || t === '_self' || t === '_parent' || t === '_top') return null;
+    if (/^(javascript|mailto|tel):/i.test(a.getAttribute('href') || '')) return null;
+    return a;
+  }
+  let heldLink = null;
 
   // One step per form box: clicking a dropdown to open it and again to pick
   // an option, or clicking into a box you just tabbed to, shouldn't repeat it.
@@ -159,11 +176,12 @@
     if (isField(el)) { lastField = el; lastFieldAt = Date.now(); } else { lastField = null; }
   }
 
-  function step(el, rect) {
+  function step(el, rect, extra) {
     remember(el);
-    send({
+    return sendAndWait({
+      ...(extra || {}),
       type: 'click',
-      text: describe(el),
+      text: describe(el) + (extra && extra.beforeNewTab ? ' (it opens in a new tab)' : ''),
       kind: 'click',
       rect,
       viewport: { w: window.innerWidth, h: window.innerHeight },
@@ -185,10 +203,28 @@
     }, 80);
   }, true);
 
+  window.addEventListener('click', (e) => {
+    if (!heldLink || !e.isTrusted || e.button !== 0) return;
+    const { a, done } = heldLink;
+    heldLink = null;
+    if (!a.contains(e.target) || e.defaultPrevented) return;
+    e.preventDefault();
+    const rel = (a.getAttribute('rel') || '').toLowerCase();
+    const features = /noopener|noreferrer/.test(rel) ? 'noopener' : '';
+    done.then(() => window.open(a.href, a.getAttribute('target'), features));
+  }, true);
+
   window.addEventListener('pointerdown', (e) => {
     if (!recording || retired || !e.isTrusted || e.button !== 0) return;
     const el = pickTarget(e.target);
     if (!el) return;
+    const link = !(e.metaKey || e.ctrlKey || e.shiftKey) && newTabLink(el);
+    if (link) {
+      const r = link.getBoundingClientRect();
+      const done = step(link, { x: r.left, y: r.top, w: r.width, h: r.height }, { beforeNewTab: true });
+      heldLink = { a: link, done: Promise.race([done, new Promise((res) => setTimeout(res, 2500))]) };
+      return;
+    }
     let describeEl = el;
     if (el.tagName === 'LABEL' && el.control) describeEl = el.control;
     if (isRepeat(describeEl)) { remember(describeEl); return; }
