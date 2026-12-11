@@ -729,14 +729,14 @@ function currentStepIndex() {
   [...$('steps').querySelectorAll(':scope > li.step')].forEach((c, i) => { if (c.getBoundingClientRect().top < window.innerHeight * 0.4) cur = i; });
   return cur;
 }
-// J = next step, K = previous step, while the Editor is open and you're not typing.
+// K = next step, J = previous step, while the Editor is open and you're not typing.
 document.addEventListener('keydown', (e) => {
   if (!guide || !$('tab-editor').classList.contains('on')) return;
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable], dialog')) return;
   const k = e.key.toLowerCase();
   if (k !== 'j' && k !== 'k') return;
   e.preventDefault();
-  const i = Math.max(0, Math.min(guide.steps.length - 1, currentStepIndex() + (k === 'j' ? 1 : -1)));
+  const i = Math.max(0, Math.min(guide.steps.length - 1, currentStepIndex() + (k === 'k' ? 1 : -1)));
   goToStep(i);
 });
 
