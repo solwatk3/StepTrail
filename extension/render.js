@@ -163,9 +163,10 @@ const GUIDE_CSS = `
   :root { --dark: #111111; --gold: #C9A227; --blush: #F8E8EE; --muted: #6B6B6B; --line: #E6E1DA; --bg: #FAF8F5; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--dark); font: 16px/1.55 -apple-system, 'Inter', 'Segoe UI', Roboto, sans-serif; }
-  .top { background: var(--dark); color: #fff; }
+  .top { background: var(--dark); color: #fff; border-bottom: 5px solid var(--trail, var(--gold)); }
   .top-in { max-width: 920px; margin: 0 auto; padding: 34px 20px 28px; }
-  .kicker { color: var(--gold); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; }
+  .kicker { color: var(--gold); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; display: flex; align-items: center; gap: 8px; }
+  .kicker .logo { flex: none; border-radius: 5px; box-shadow: 0 0 0 1px rgba(255,255,255,.15); }
   h1 { font-family: 'Playfair Display', Georgia, serif; font-size: 32px; line-height: 1.2; margin: 6px 0 8px; }
   .meta { color: #BDBDBD; font-size: 14px; }
   .toolbar { margin-top: 18px; }
@@ -189,7 +190,7 @@ const GUIDE_CSS = `
        every step fits on a page (about two per page) with no blank pages. */
     @page { size: auto; margin: 0.5in; }
     body { background: #fff; }
-    .top { background: #fff; color: var(--dark); border-bottom: 3px solid var(--gold); break-after: avoid; }
+    .top { background: #fff; color: var(--dark); border-bottom: 3px solid var(--trail, var(--gold)); break-after: avoid; }
     .top-in { max-width: none; padding: 0 0 10px; }
     h1 { font-size: 24px; margin: 2px 0 4px; }
     .meta { color: var(--muted); font-size: 12px; }
@@ -207,8 +208,17 @@ const GUIDE_CSS = `
   }
 `;
 
+// StepTrail logo for exported guides, inline so the file needs nothing else (0.19).
+const GUIDE_LOGO = '<svg class="logo" viewBox="0 0 128 128" width="22" height="22" aria-hidden="true"><rect width="128" height="128" rx="28" fill="#111"/><rect x="22" y="26" width="64" height="46" rx="9" fill="none" stroke="#C9A227" stroke-width="7"/><path d="M66 56 L66 104 L78 92 L87 110 L96 106 L87 88 L104 88 Z" fill="#fff" stroke="#111" stroke-width="4" stroke-linejoin="round"/></svg>';
+// The guide's trail name and color for the cover, or null when it has none.
+async function trailInfo(guide) {
+  const t = guide.trailId && (await WM.getTrails()).find((x) => x.id === guide.trailId);
+  return t ? { name: t.name, color: t.color || '#C9A227' } : null;
+}
+
 // imageUrls[i] is the baked image for guide.steps[i].
-function buildGuideBody(guide, imageUrls, { withPrintButton = false } = {}) {
+// trail (optional): { name, color } shown on the cover with a matching stripe.
+function buildGuideBody(guide, imageUrls, { withPrintButton = false, trail = null } = {}) {
   const date = new Date(guide.updatedAt || guide.createdAt || Date.now()).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
   const steps = guide.steps.map((s, i) => `
     <li${s.kind === 'note' ? ' class="note"' : ''}>
@@ -218,8 +228,8 @@ function buildGuideBody(guide, imageUrls, { withPrintButton = false } = {}) {
       ${imageUrls[i] ? `<img src="${imageUrls[i]}" alt="Screenshot for step ${i + 1}">` : ''}
     </li>`).join('');
   return `
-  <div class="top"><div class="top-in">
-    <div class="kicker">Step-by-step guide</div>
+  <div class="top"${trail ? ` style="--trail:${escapeHtml(trail.color)}"` : ''}><div class="top-in">
+    <div class="kicker">${GUIDE_LOGO}<span>${trail ? escapeHtml(trail.name) + ' \u00B7 ' : ''}Step-by-step guide</span></div>
     <h1>${escapeHtml(guide.title)}</h1>
     <div class="meta">${guide.steps.length} steps · Updated ${escapeHtml(date)}</div>
     ${withPrintButton ? `<div class="toolbar"><button onclick="window.print()">Print or save as PDF</button></div>` : ''}
@@ -231,7 +241,7 @@ function buildGuideBody(guide, imageUrls, { withPrintButton = false } = {}) {
   </main>`;
 }
 
-function buildGuideHTML(guide, imageUrls) {
+function buildGuideHTML(guide, imageUrls, trail = null) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -240,7 +250,7 @@ function buildGuideHTML(guide, imageUrls) {
 <title>${escapeHtml(guide.title)}</title>
 <style>${GUIDE_CSS}</style>
 </head>
-<body>${buildGuideBody(guide, imageUrls, { withPrintButton: true })}</body>
+<body>${buildGuideBody(guide, imageUrls, { withPrintButton: true, trail })}</body>
 </html>`;
 }
 

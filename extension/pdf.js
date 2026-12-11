@@ -68,7 +68,7 @@ function pdfRgb(hex) {
 
 // Makes the PDF for one guide. imageUrls come from bakeAll(guide).
 // Returns a Blob ready to download.
-async function buildGuidePdf(guide, imageUrls) {
+async function buildGuidePdf(guide, imageUrls, trail = null) {
   // Load each baked screenshot: its JPEG bytes and its size.
   const images = [];
   for (const url of imageUrls) {
@@ -94,12 +94,12 @@ async function buildGuidePdf(guide, imageUrls) {
   newPage();
 
   // Header: kicker, title, step count and date, gold rule.
-  text(PDF_M, y + 10, 9, true, 'STEP-BY-STEP GUIDE', '#9A7B12');
+  text(PDF_M, y + 10, 9, true, pdfChars((trail ? trail.name.toUpperCase() + ' \u00B7 ' : '') + 'STEP-BY-STEP GUIDE'), '#9A7B12');
   y += 18;
   for (const line of pdfWrap(guide.title || 'Untitled guide', 22, true, PDF_CW)) { y += 26; text(PDF_M, y, 22, true, line, '#111111'); }
   const date = new Date(guide.updatedAt || guide.createdAt || Date.now()).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
   y += 18; text(PDF_M, y, 10, false, pdfChars(`${guide.steps.length} steps \u00B7 Updated ${date}`), '#6B6B6B');
-  y += 10; rect(PDF_M, y, PDF_CW, 2, '#C9A227'); y += 20;
+  y += 10; rect(PDF_M, y, PDF_CW, 3, trail && /^#[0-9a-f]{6}$/i.test(trail.color) ? trail.color : '#C9A227'); y += 20; // stripe in the trail's color
 
   // Optional intro in a pink box.
   if (guide.intro) {

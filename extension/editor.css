@@ -112,26 +112,26 @@ td.actions button { margin-left: 6px; }
 .take { background: var(--light); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; border-top: 3px solid var(--gold); }
 .take small { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
 .take > b { display: block; font-size: 16px; margin: 6px 0 4px; }
-.take span { color: #444; font-size: 14px; line-height: 1.5; }
+.take span { color: #444; font-size: 15px; line-height: 1.55; }
 .help-list p { margin: 0 0 10px; color: #444; line-height: 1.5; }
 .help-list p:last-child { margin: 0; }
 /* How to page (0.17.4): short "if" list under Step 1, Good to know as tiles */
 .take-ifs { margin: 12px 0 0; padding: 10px 0 0 0; list-style: none; border-top: 1px dashed var(--line); }
-.take-ifs li { position: relative; padding-left: 14px; margin: 0 0 6px; color: #444; font-size: 13px; line-height: 1.45; }
+.take-ifs li { position: relative; padding-left: 14px; margin: 0 0 6px; color: #444; font-size: 14px; line-height: 1.5; }
 .take-ifs li::before { content: ""; position: absolute; left: 2px; top: 7px; width: 5px; height: 5px; border-radius: 50%; background: var(--gold); }
 .help-head { font-size: 18px; margin: 32px 0 12px; }
 .help-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .help-item { background: var(--light); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
-.help-item h3 { margin: 0 0 6px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.help-item h3 { margin: 0 0 6px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
 .help-item h3::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); flex: none; }
-.help-item p { margin: 0; color: #555; font-size: 13.5px; line-height: 1.55; }
-.help-notes { margin-top: 16px; padding: 14px 18px; border-radius: 12px; background: #FFF8E1; border: 1px solid #F0E0A8; font-size: 13.5px; color: #5A4A1A; }
+.help-item p { margin: 0; color: #4A4A4A; font-size: 14.5px; line-height: 1.6; }
+.help-notes { margin-top: 16px; padding: 14px 18px; border-radius: 12px; background: #FFF8E1; border: 1px solid #F0E0A8; font-size: 14.5px; color: #5A4A1A; }
 .help-notes ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.6; }
 /* Privacy settings as tiles (0.17.5) */
 .settings-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .settings-grid .toggle-row { line-height: 1.5; }
 .set-title { display: block; font-size: 14px; margin-bottom: 4px; }
-.set-desc { display: block; color: #555; font-size: 13.5px; line-height: 1.55; }
+.set-desc { display: block; color: #4A4A4A; font-size: 14.5px; line-height: 1.6; }
 .settings-grid .toggle-row:hover { border-color: var(--gold); }
 .settings-grid .toggle-row:has(input:checked) { border-color: var(--gold); background: #FFFCF2; }
 .set-warn { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #FFF8E1; color: #5A4A1A; font-size: 12.5px; }
@@ -290,3 +290,25 @@ body.nav-collapsed .nav-toggle { transform: rotate(180deg); }
 /* Trails folded (0.18.9): hide the description too; keep + New trail on the heading row */
 .trails-head:has(.fold-head.folded) .sub { display: none; }
 .trails-head:has(.fold-head.folded) { align-items: center; margin-bottom: 18px; }
+/* Step "More" menu (0.19) */
+.more-wrap { position: relative; display: inline-block; }
+.more-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 170px; background: var(--light); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.12); padding: 4px; display: flex; flex-direction: column; }
+.more-menu[hidden] { display: none; }
+.more-item { border: 0; background: none; text-align: left; padding: 8px 10px; border-radius: 6px; font-size: 13px; }
+.more-item:hover { background: #F5F2EC; }
+.more-item.danger { color: var(--red); }
+/* Welcome card (0.19) */
+.welcome { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 20px 24px; margin-bottom: 20px; border-radius: 14px; background: var(--dark); color: #fff; }
+.welcome[hidden] { display: none; }
+.welcome-text { flex: 1 1 420px; }
+.welcome h2 { margin: 0 0 6px; font-family: 'Playfair Display', Georgia, serif; font-size: 22px; color: var(--gold); }
+.welcome p { margin: 0; color: #DDD; font-size: 15px; line-height: 1.55; }
+.welcome-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.welcome button { background: transparent; color: #fff; border-color: #555; }
+.welcome button.primary { background: var(--gold); color: var(--dark); border-color: var(--gold); }
+.welcome-x { color: #BBB !important; }
+/* Old files reminder (0.19) */
+.old-files { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; margin-bottom: 18px; border-radius: 12px; background: #FFF8E1; border: 1px solid #F0E0A8; color: #5A4A1A; font-size: 14px; }
+.old-files[hidden] { display: none; }
+/* Logo in the dashboard header (0.19) */
+.brand-mark { width: 34px; height: 34px; border-radius: 8px; margin-right: -12px; box-shadow: 0 0 0 1px #333; }

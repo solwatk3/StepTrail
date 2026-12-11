@@ -101,6 +101,37 @@ document.querySelectorAll('[data-jump]').forEach((b) => {
   b.onclick = () => { setFold($(b.dataset.jump), false); $(b.dataset.jump).scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 });
 
+// ---------- Welcome card (0.19) ----------
+// Shown on the Guides tab until the user clicks a button on it.
+if (!localStorage.getItem('welcomeDone')) $('welcome').hidden = false;
+// Hides the welcome card for good.
+function doneWelcome() { localStorage.setItem('welcomeDone', '1'); $('welcome').hidden = true; }
+$('welcome-start').onclick = () => { doneWelcome(); $('new-btn').click(); };
+$('welcome-help').onclick = () => { doneWelcome(); showTab('help'); window.scrollTo(0, 0); };
+$('welcome-x').onclick = doneWelcome;
+
+// ---------- Old files reminder (0.19) ----------
+// Guides saved into Downloads/StepTrail hold screenshots. If any of them are
+// more than 30 days old, suggest tidying them up. Needs "Save downloaded
+// guides into folders" (the downloads permission) to look; otherwise silent.
+async function checkOldFiles() {
+  if (!(await canSortDownloads())) return;
+  if (Date.now() < (Number(localStorage.getItem('oldFilesSnooze')) || 0)) return;
+  let items = [];
+  try { items = await chrome.downloads.search({ filenameRegex: '[\\\\/]StepTrail[\\\\/]', exists: true, state: 'complete' }); } catch { return; }
+  // Back up all re-saves files with the same name, so only the newest save of each name counts.
+  const newest = new Map();
+  for (const d of items) { const t = Date.parse(d.endTime || d.startTime) || 0; if (!newest.has(d.filename) || newest.get(d.filename).t < t) newest.set(d.filename, { d, t }); }
+  const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
+  const old = [...newest.values()].filter((x) => x.t && x.t < cutoff).map((x) => x.d);
+  if (!old.length) return;
+  $('old-files-text').textContent = `${old.length} StepTrail file${old.length === 1 ? ' is' : 's are'} more than 30 days old in Downloads/StepTrail. ${old.length === 1 ? 'It contains' : 'They contain'} screenshots, so delete any you no longer need.`;
+  $('old-files-show').onclick = () => chrome.downloads.show(old[0].id); // opens the folder in Finder or Explorer
+  $('old-files').hidden = false;
+}
+$('old-files-later').onclick = () => { localStorage.setItem('oldFilesSnooze', String(Date.now() + 30 * 24 * 3600 * 1000)); $('old-files').hidden = true; };
+setTimeout(checkOldFiles, 0); // after the rest of this file has loaded
+
 // ---------- Collapsible sections (0.18.8) ----------
 // Any heading with data-fold="<id>" folds the element with that id open and
 // closed when clicked. Each choice is remembered in this browser.
@@ -202,7 +233,7 @@ async function exportHtml(g, btn) {
   if (btn) { btn.disabled = true; btn.textContent = 'Preparing…'; }
   try {
     await lockBeforeExport(g);
-    const html = buildGuideHTML(g, await bakeAll(g));
+    const html = buildGuideHTML(g, await bakeAll(g), await trailInfo(g));
     const where = await saveFile(new Blob([html], { type: 'text/html' }), await trailFolder(g.trailId), safeFileName(g.title) + '.html');
     if ((await getSettings()).deleteAfterExport) {
       await WM.deleteGuide(g.id);
@@ -692,6 +723,23 @@ function flashStep(li) {
   li.classList.add('flash');
 }
 
+// Index of the step card nearest the top of the screen (same rule as the list).
+function currentStepIndex() {
+  let cur = 0;
+  [...$('steps').querySelectorAll(':scope > li.step')].forEach((c, i) => { if (c.getBoundingClientRect().top < window.innerHeight * 0.4) cur = i; });
+  return cur;
+}
+// J = next step, K = previous step, while the Editor is open and you're not typing.
+document.addEventListener('keydown', (e) => {
+  if (!guide || !$('tab-editor').classList.contains('on')) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable], dialog')) return;
+  const k = e.key.toLowerCase();
+  if (k !== 'j' && k !== 'k') return;
+  e.preventDefault();
+  const i = Math.max(0, Math.min(guide.steps.length - 1, currentStepIndex() + (k === 'j' ? 1 : -1)));
+  goToStep(i);
+});
+
 // Marks the list item for the step on screen (the last card whose top has
 // passed 40% of the window), and keeps that item visible in a long list.
 function watchCurrentStep() {
@@ -804,24 +852,26 @@ function stepCard(step, i) {
     redraw(); // the move/resize squares only show when no tool is on
   }
 
+  // Step buttons (0.19): the everyday ones stay in view; the rest sit in a
+  // "More" menu so the row fits on one line, even on a laptop screen.
   const tools = el('div', { className: 'step-tools' });
-  if (step.image) {
-    tools.append(blurBtn, hlBtn,
-      button('Undo blur', () => { if (!step.blurs.length) return; pushUndo(); step.blurs.pop(); redraw(); scheduleSave(); }, 'small'),
-      button('No highlight', () => { pushUndo(); step.hl = null; scheduleSave(); renderSteps(); }, 'small'),
-      zoomBtn);
-  }
+  if (step.image) tools.append(blurBtn, hlBtn, zoomBtn);
   if (!step.tip) tools.append(button('Add tip', () => { pushUndo(); step.tip = { kind: 'tip', text: '' }; scheduleSave(); renderSteps(); $('steps').children[i].querySelector('.tip-edit textarea').focus(); }, 'small'));
-  tools.append(button('Add note below', () => addNote(i + 1), 'small'));
-  tools.append(el('span', { className: 'spacer' }),
-    button('Duplicate', () => duplicateStep(i), 'small'),
-    button('↑', () => move(i, -1), 'small'),
-    button('↓', () => move(i, 1), 'small'),
-    button('Delete step', () => {
+  const menuItems = [];
+  if (step.image) {
+    menuItems.push(['Undo blur', () => { if (!step.blurs.length) return; pushUndo(); step.blurs.pop(); redraw(); scheduleSave(); }]);
+    if (step.hl) menuItems.push(['No highlight', () => { pushUndo(); step.hl = null; scheduleSave(); renderSteps(); }]);
+  }
+  menuItems.push(['Add note below', () => addNote(i + 1)], ['Duplicate', () => duplicateStep(i)],
+    ['Delete step', () => {
       pushUndo();
       guide.steps.splice(i, 1); scheduleSave(); renderSteps();
       showMsg('Step deleted. Press Undo (or Cmd/Ctrl+Z) to bring it back.', 'info');
-    }, 'small danger'));
+    }, 'danger']);
+  tools.append(el('span', { className: 'spacer' }),
+    button('↑', () => move(i, -1), 'small'),
+    button('↓', () => move(i, 1), 'small'),
+    moreMenu(menuItems));
   li.append(tools);
 
   // Highlight look: color, thickness, shape. Drag the box itself to move it,
@@ -959,6 +1009,27 @@ function stepCard(step, i) {
   }
   return li;
 }
+
+// Builds a "More" button with a small drop-down menu.
+// items: [label, onClick, extraClass?]. Clicking anywhere else closes it.
+function moreMenu(items) {
+  const menu = el('div', { className: 'more-menu', hidden: true });
+  for (const [label, fn, cls] of items) {
+    menu.append(button(label, () => { menu.hidden = true; fn(); }, 'more-item' + (cls ? ' ' + cls : '')));
+  }
+  const btn = button('More \u25BE', (e) => {
+    e.stopPropagation();
+    const open = menu.hidden;
+    document.querySelectorAll('.more-menu').forEach((m) => { m.hidden = true; }); // only one open at a time
+    menu.hidden = !open;
+  }, 'small');
+  btn.title = 'More actions for this step';
+  return el('span', { className: 'more-wrap' }, btn, menu);
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.more-wrap')) document.querySelectorAll('.more-menu').forEach((m) => { m.hidden = true; });
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.more-menu').forEach((m) => { m.hidden = true; }); });
 
 // Puts a copy of step i (picture, text, highlight, blurs, tip) right after it.
 // The original stays where it is on screen and the copy flashes below it.
@@ -1159,7 +1230,7 @@ $('backup-btn').onclick = async () => {
       const g = await WM.getGuide(entry.id);
       if (!g) continue;
       if (await lockBlurs(g)) await WM.saveGuide(g); // blurs are permanent in exports
-      const pdf = await buildGuidePdf(g, await bakeAll(g));
+      const pdf = await buildGuidePdf(g, await bakeAll(g), await trailInfo(g));
       await saveFile(pdf, await trailFolder(g.trailId), safeFileName(g.title) + '.pdf', { replace: true });
       done++;
     }
@@ -1180,6 +1251,8 @@ $('backup-btn').onclick = async () => {
 };
 $('save-copy').onclick = async () => {
   await flushSave();
+  // The copy goes to a teammate with every screenshot, so ask first (0.19).
+  if (!(await askChecked(guide))) { showMsg('Not saved. Check the screenshots, blur anything private, then try again.', 'info'); return; }
   await downloadGuides([guide], safeFileName(guide.title), await trailFolder(guide.trailId));
   if (guide) { guide = await WM.getGuide(guide.id); renderSteps(); }
   showMsg('Saved an editable copy. Send it to a teammate; they open StepTrail, click Load guides on the Guides tab, and can edit it there.');

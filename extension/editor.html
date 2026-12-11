@@ -13,6 +13,7 @@
 </head>
 <body>
   <header>
+    <img class="brand-mark" src="icons/icon128.png" alt="">
     <h1>Step<span>Trail</span></h1>
     <span class="app-ver" id="app-ver" title="Your StepTrail version"></span>
     <div class="sub-head" id="sub-head"></div>
@@ -35,6 +36,23 @@
 
     <!-- ---------- Guides tab ---------- -->
     <section class="tab on" id="tab-guides">
+      <div class="welcome" id="welcome" hidden>
+        <div class="welcome-text">
+          <h2>Welcome to StepTrail</h2>
+          <p>Turn any task on a website into a step-by-step guide in three moves: <b>record</b> your clicks, <b>clean up</b> the steps (blur anything private), then <b>send</b> it as an HTML file or PDF. Everything stays on this computer.</p>
+        </div>
+        <div class="welcome-actions">
+          <button type="button" class="primary" id="welcome-start">● Make my first guide</button>
+          <button type="button" id="welcome-help">Show me how</button>
+          <button type="button" class="welcome-x" id="welcome-x" title="Hide this">Got it</button>
+        </div>
+      </div>
+      <div class="old-files" id="old-files" hidden>
+        <span id="old-files-text"></span>
+        <span class="spacer"></span>
+        <button type="button" class="small" id="old-files-show">Show files</button>
+        <button type="button" class="small" id="old-files-later">Remind me in 30 days</button>
+      </div>
       <div class="tiles" id="tiles"></div>
       <div class="trails-head">
         <h2 class="sec fold-head" data-fold="trails">Trails</h2>
@@ -84,7 +102,7 @@
       </div>
       <textarea id="g-intro" class="intro" rows="2" placeholder="Optional intro, e.g. who this is for and what to have ready before starting"></textarea>
       <h2 class="fold-head tip-head" data-fold="editor-tip">Editing tips</h2>
-      <div class="tip" id="editor-tip">Drag on a screenshot to <b>blur</b> private info or <b>redraw the highlight</b>. Drag the highlight box to move it, or its white squares to resize it, and pick its color, thickness, shape and whether to gray out the background under the step. Drag the <b>⋮⋮</b> handle to move a step. <b>Zoom in</b> crops the exported picture to the dashed green box. When you export, blurs become permanent in the file <i>and</i> in the copy saved here, so check them first. Wrap words in **double stars** to make them bold.</div>
+      <div class="tip" id="editor-tip">Drag on a screenshot to <b>blur</b> private info or <b>redraw the highlight</b>. Drag the highlight box to move it, or its white squares to resize it, and pick its color, thickness, shape and whether to gray out the background under the step. Drag the <b>⋮⋮</b> handle to move a step. <b>Zoom in</b> crops the exported picture to the dashed green box. When you export, blurs become permanent in the file <i>and</i> in the copy saved here, so check them first. Wrap words in **double stars** to make them bold. Press <b>J</b> and <b>K</b> to move to the next and previous step.</div>
       <div class="ed-layout">
         <aside class="step-nav" aria-label="Steps in this guide">
           <div class="nav-head"><b>Steps</b> <span class="count" id="nav-count"></span><span class="spacer"></span>
@@ -128,12 +146,12 @@
       <div class="help-grid" id="help-edit-body">
         <div class="help-item"><h3>Write the steps</h3><p>Click a step's text to reword it. Wrap words in <b>**double stars**</b> to make them bold. The box under the guide name holds an optional intro, like who it's for.</p></div>
         <div class="help-item"><h3>Highlight</h3><p>Drag the box to move it, or a white square to resize it. Pick its color, thickness, shape and <b>Gray out background</b>; <b>Apply to all steps</b> copies the look. <b>Add highlight</b> / <b>Redraw highlight</b> draws a new one, and clicking the word <b>Highlight</b> folds the controls away.</p></div>
-        <div class="help-item"><h3>Blur private info</h3><p>Click <b>Blur area</b> and drag over anything private. <b>Undo blur</b> removes the last one. Blurs become permanent when you export.</p></div>
+        <div class="help-item"><h3>Blur private info</h3><p>Click <b>Blur area</b> and drag over anything private. <b>More ▾ &gt; Undo blur</b> removes the last one. Blurs become permanent when you export.</p></div>
         <div class="help-item"><h3>Zoom in</h3><p><b>Zoom in</b> crops the picture around the highlight so it's readable on a phone (the dashed green box shows the crop). <b>Zoom in on every step</b> does them all.</p></div>
-        <div class="help-item"><h3>Tips and notes</h3><p><b>Add tip</b> puts a yellow tip or red "watch out" box on a step. <b>Add note below</b> adds a text-only step.</p></div>
+        <div class="help-item"><h3>Tips and notes</h3><p><b>Add tip</b> puts a yellow tip or red "watch out" box on a step. <b>More ▾ &gt; Add note below</b> adds a text-only step.</p></div>
         <div class="help-item"><h3>Paste screenshots</h3><p>Copy a screen capture (on a Mac, Cmd+Ctrl+Shift+4) and press <b>Cmd/Ctrl+V</b> in a guide to add it as a step. <b>+ Add screenshot</b> picks saved image files instead.</p></div>
-        <div class="help-item"><h3>Move, copy and delete</h3><p>Use the <b>arrows</b> or drag the <b>⋮⋮</b> handle to move a step; it stays on screen as it moves. <b>Duplicate</b> puts a copy right below. <b>Delete step</b> removes it.</p></div>
-        <div class="help-item"><h3>Steps list</h3><p>The list on the left shows every step. Click one to jump to it, or drag it up or down to move it. The <b>‹</b> button folds the list away.</p></div>
+        <div class="help-item"><h3>Move, copy and delete</h3><p>Use the <b>arrows</b> or drag the <b>⋮⋮</b> handle to move a step; it stays on screen as it moves. The <b>More ▾</b> menu has <b>Duplicate</b> (a copy right below), <b>Add note below</b> and <b>Delete step</b>.</p></div>
+        <div class="help-item"><h3>Steps list</h3><p>The list on the left shows every step. Click one to jump to it, or drag it up or down to move it. Press <b>J</b> / <b>K</b> for the next or previous step. The <b>‹</b> button folds the list away.</p></div>
         <div class="help-item"><h3>Undo</h3><p><b>Undo</b> (or Cmd/Ctrl+Z) reverses the last change to the steps, including moves, deletes and copies. Everything saves on its own as you work.</p></div>
       </div>
 

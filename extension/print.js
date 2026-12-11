@@ -7,7 +7,7 @@
   document.title = guide.title;
   document.getElementById('css').textContent = GUIDE_CSS;
   const urls = await bakeAll(guide);
-  document.body.innerHTML = buildGuideBody(guide, urls);
+  document.body.innerHTML = buildGuideBody(guide, urls, { trail: await trailInfo(guide) });
   await Promise.all([...document.images].map((im) => im.decode().catch(() => {})));
   // "Delete after export" is on: the guide is removed from this browser now
   // that the print view holds its own copy.
