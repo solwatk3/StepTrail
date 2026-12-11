@@ -262,3 +262,11 @@ body.nav-collapsed .nav-toggle { transform: rotate(180deg); }
 /* Flash on a card that just moved or was picked from the list */
 @keyframes step-flash { 0% { box-shadow: 0 0 0 3px var(--gold); } 100% { box-shadow: 0 0 0 3px rgba(201,162,39,0); } }
 .step.flash { animation: step-flash 1.2s ease-out; }
+/* Drag to reorder in the Steps list (0.18.3) */
+#nav-list li { position: relative; }
+#nav-list li[draggable] .nav-item { cursor: grab; }
+#nav-list li.dragging { opacity: .4; }
+#nav-list li.drop-before::before, #nav-list li.drop-after::after { content: ""; position: absolute; left: 6px; right: 6px; height: 3px; border-radius: 2px; background: var(--gold); }
+#nav-list li.drop-before::before { top: -2px; }
+#nav-list li.drop-after::after { bottom: -2px; }
+.nav-item.flash { animation: step-flash 1.2s ease-out; }

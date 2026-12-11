@@ -568,15 +568,47 @@ function navLabel(step) {
   return t || (step.kind === 'note' ? 'Note' : 'No text yet');
 }
 
+// Index of the step being dragged in the list, or null.
+let navDragFrom = null;
 // Builds the list from guide.steps. Called from renderSteps().
 function renderNav() {
   $('nav-count').textContent = guide.steps.length;
   $('nav-list').replaceChildren(...guide.steps.map((s, i) => {
-    const thumb = s.image ? el('img', { src: s.image, alt: '' }) : el('span', { className: 'nav-note', textContent: 'Aa' });
-    const item = el('button', { type: 'button', className: 'nav-item', title: 'Go to step ' + (i + 1) },
+    const thumb = s.image ? el('img', { src: s.image, alt: '', draggable: false }) : el('span', { className: 'nav-note', textContent: 'Aa' });
+    const item = el('button', { type: 'button', className: 'nav-item', title: 'Click to go to step ' + (i + 1) + ', or drag to move it' },
       el('span', { className: 'nav-num', textContent: i + 1 }), thumb, el('span', { className: 'nav-text', textContent: navLabel(s) }));
     item.onclick = () => goToStep(i);
-    return el('li', {}, item);
+    const li = el('li', { draggable: true }, item);
+    // Drag a step in the list to reorder the guide (0.18.3).
+    li.addEventListener('dragstart', (e) => {
+      navDragFrom = i; li.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i));
+    });
+    li.addEventListener('dragend', () => {
+      navDragFrom = null; li.classList.remove('dragging');
+      $('nav-list').querySelectorAll('.drop-before, .drop-after').forEach((x) => x.classList.remove('drop-before', 'drop-after'));
+    });
+    li.addEventListener('dragover', (e) => {
+      if (navDragFrom == null) return;
+      e.preventDefault();
+      const r = li.getBoundingClientRect();
+      const after = e.clientY > r.top + r.height / 2; // top half = before, bottom half = after
+      li.classList.toggle('drop-after', after);
+      li.classList.toggle('drop-before', !after);
+    });
+    li.addEventListener('dragleave', () => li.classList.remove('drop-before', 'drop-after'));
+    li.addEventListener('drop', (e) => {
+      if (navDragFrom == null) return;
+      e.preventDefault();
+      const to = li.classList.contains('drop-after') ? i + 1 : i;
+      const from = navDragFrom;
+      navDragFrom = null;
+      moveTo(from, to);
+      // Flash the moved step in the list too, where it landed.
+      const landed = $('nav-list').children[to > from ? to - 1 : to];
+      if (landed && from !== to && from + 1 !== to) flashStep(landed.firstChild);
+    });
+    return li;
   }));
   watchCurrentStep();
 }
@@ -671,7 +703,9 @@ function stepCard(step, i) {
   const ta = el('textarea', { className: 'step-text', rows: 1, value: step.text, placeholder: 'Type what to do in this step' });
   ta.oninput = () => { step.text = ta.value; scheduleSave(); updateNavText(i); };
   li.append(el('div', { className: 'step-head' }, handle, ta));
-  if (step.url && step.kind !== 'note') li.append(el('div', { className: 'url', textContent: step.url }));
+  // Web address: only the starting step shows one, and only the site name
+  // (long sign-in links were cluttering every step). Hover for the full link.
+  if (step.url && step.kind === 'start') li.append(el('div', { className: 'url', textContent: WM.hostOf(step.url) || step.url, title: step.url }));
 
   // Tip or warning box under the step text.
   if (step.tip) {
@@ -722,6 +756,7 @@ function stepCard(step, i) {
   if (!step.tip) tools.append(button('Add tip', () => { pushUndo(); step.tip = { kind: 'tip', text: '' }; scheduleSave(); renderSteps(); $('steps').children[i].querySelector('.tip-edit textarea').focus(); }, 'small'));
   tools.append(button('Add note below', () => addNote(i + 1), 'small'));
   tools.append(el('span', { className: 'spacer' }),
+    button('Duplicate', () => duplicateStep(i), 'small'),
     button('↑', () => move(i, -1), 'small'),
     button('↓', () => move(i, 1), 'small'),
     button('Delete step', () => {
@@ -865,6 +900,22 @@ function stepCard(step, i) {
     });
   }
   return li;
+}
+
+// Puts a copy of step i (picture, text, highlight, blurs, tip) right after it.
+// The original stays where it is on screen and the copy flashes below it.
+function duplicateStep(i) {
+  const before = $('steps').children[i].getBoundingClientRect().top;
+  pushUndo();
+  const copy = structuredClone(guide.steps[i]); // the screenshot text is shared, not re-encoded
+  copy.id = WM.uid();
+  if (copy.kind === 'start') copy.kind = 'copy'; // only one step shows the starting link
+  guide.steps.splice(i + 1, 0, copy);
+  scheduleSave();
+  renderSteps();
+  window.scrollBy(0, $('steps').children[i].getBoundingClientRect().top - before);
+  flashStep($('steps').children[i + 1]);
+  showMsg(`Step ${i + 1} duplicated as step ${i + 2}. Press Undo (or Cmd/Ctrl+Z) to remove the copy.`, 'info');
 }
 
 function move(i, dir) {
