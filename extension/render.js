@@ -101,7 +101,8 @@ async function renderStep(step, canvas, opts = {}) {
 }
 
 // The box that points at what was clicked. style: { color, width: 'thin' |
-// 'medium' | 'thick', shape: 'box' | 'oval' }. No darkening around it.
+// 'medium' | 'thick', shape: 'box' | 'oval', dim: true | false }.
+// dim grays out everything outside the box; it is off unless the user turns it on.
 const HL_WIDTHS = { thin: 0.55, medium: 1, thick: 1.7 };
 function drawHighlight(ctx, hl, style, W, H, handles) {
   const x = hl.x * W, y = hl.y * H, w = hl.w * W, h = hl.h * H;
@@ -114,6 +115,15 @@ function drawHighlight(ctx, hl, style, W, H, handles) {
     else roundRect(ctx, x, y, w, h, 6 * scale, false);
   };
   ctx.save();
+  // Optional gray-out: fill the whole picture, minus the box, with a see-through gray.
+  if (style.dim) {
+    ctx.beginPath();
+    ctx.rect(0, 0, W, H);
+    if (style.shape === 'oval') ctx.ellipse(x + w / 2, y + h / 2, w / 2 + 4 * scale, h / 2 + 4 * scale, 0, 0, Math.PI * 2);
+    else roundRect(ctx, x, y, w, h, 6 * scale, false);
+    ctx.fillStyle = 'rgba(15,23,42,0.35)';
+    ctx.fill('evenodd');
+  }
   // A thin dark edge under the color keeps the box visible on light and dark pages.
   shape();
   ctx.lineWidth = Math.max(4, 7 * scale * k);

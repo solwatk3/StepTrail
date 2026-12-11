@@ -199,5 +199,6 @@ dialog input.hex { width: 100px !important; font-family: ui-monospace, Menlo, Co
 /* Highlight style (0.17) */
 .hl-style { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; }
 .hl-style select { font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--light); }
+.hl-dim { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; }
 .hl-color { width: 34px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
 .hl-hint { margin-left: auto; font-size: 12px; }

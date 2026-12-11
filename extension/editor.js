@@ -543,19 +543,24 @@ function stepCard(step, i) {
     const shape = el('select', { title: 'Shape' },
       el('option', { value: 'box', textContent: 'Box' }), el('option', { value: 'oval', textContent: 'Oval' }));
     shape.value = st.shape || 'box';
-    const apply = () => { step.hlStyle = { color: color.value, width: width.value, shape: shape.value }; redraw(); scheduleSave(); };
+    // Checkbox: gray out everything outside the box (off by default).
+    const dim = el('input', { type: 'checkbox', checked: !!st.dim });
+    const dimLabel = el('label', { className: 'hl-dim', title: 'Darken the rest of the screenshot so the box stands out' }, dim, document.createTextNode(' Gray out background'));
+    const look = () => ({ color: color.value, width: width.value, shape: shape.value, dim: dim.checked });
+    const apply = () => { step.hlStyle = look(); redraw(); scheduleSave(); };
     color.addEventListener('pointerdown', pushUndo, { once: true });
     color.oninput = apply;
     width.onchange = () => { pushUndo(); apply(); };
     shape.onchange = () => { pushUndo(); apply(); };
+    dim.onchange = () => { pushUndo(); apply(); };
     const all = button('Use this look on every step', () => {
       pushUndo();
-      const look = { color: color.value, width: width.value, shape: shape.value };
-      for (const o of guide.steps) if (o.image) o.hlStyle = { ...look };
+      const chosen = look();
+      for (const o of guide.steps) if (o.image) o.hlStyle = { ...chosen };
       scheduleSave(); renderSteps();
-      showMsg('Every step\u2019s highlight now uses this color, thickness and shape.', 'info');
+      showMsg('Every step\u2019s highlight now uses this color, thickness, shape and background setting.', 'info');
     }, 'small');
-    li.append(el('div', { className: 'hl-style' }, el('span', { className: 'sub', textContent: 'Highlight:' }), color, width, shape, all,
+    li.append(el('div', { className: 'hl-style' }, el('span', { className: 'sub', textContent: 'Highlight:' }), color, width, shape, dimLabel, all,
       el('span', { className: 'sub hl-hint', textContent: 'Drag the box to move it, or a white square to resize it.' })));
   }
 
